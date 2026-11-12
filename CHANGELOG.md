@@ -35,6 +35,9 @@ Projects created with an earlier version: run `rs_init.py --root . --refresh-bin
   coarser, cubic on linear power, pixel registration (rs-stack); tile overlap and border weight
   (rs-map); boundary exclusion limited to training data and the two valid ways to obtain an
   accuracy sample (rs-ref).
+- README rewritten around a real session (output of the test fixture), in English with a
+  Vietnamese edition `README.vi.md`; reference, limits and development notes moved to `docs/`.
+  The link test now covers `docs/` and `README.vi.md`.
 - Checked against ESA documents (SentiWiki): the Sentinel-2 offset in reprocessed archive scenes,
   the Sentinel-1B failure and the Sentinel-1C dates. The GRD speckle-filter order is a
   convention (filtered before geocoding in the SNAP workflow, after it in some operational
