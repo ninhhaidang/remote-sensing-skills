@@ -33,16 +33,21 @@ models for water, atmospheric radiative transfer codes.
 - Ill-posed inversion: different parameter combinations give the same signal → constrain with
   priors, more bands or angles, or report the ambiguity as uncertainty.
 - The model's assumptions do not hold: turbid-medium canopy models on row crops or open forest;
-  bare-soil scattering models under vegetation.
+  bare-soil scattering models under vegetation → state the validity range and mask or
+  flag the cover types outside it.
 - Simulations cleaner than reality → a hybrid model trained without realistic noise fails on
   real data.
-- Errors in atmospheric correction or calibration propagate straight into the retrieval.
+- Errors in atmospheric correction or calibration propagate straight into the retrieval → propagate
+  the input uncertainty, and test the sensitivity to it.
 - Coefficients calibrated and validated on the same sites and dates → no evidence of transfer;
   calibrate on some sites or years, validate on others.
 - Definitions differ: effective against true leaf area index, green against total, volumetric
-  against gravimetric soil moisture, depth sensed against depth measured.
-- Sensor spectral response not applied when simulating bands.
-- Saturation: the signal stops responding at high biomass or leaf area.
+  against gravimetric soil moisture, depth sensed against depth measured → write the definition used
+  and convert the reference data to it.
+- Sensor spectral response not applied when simulating bands → convolve the simulated
+  spectra with the sensor's response functions.
+- Saturation: the signal stops responding at high biomass or leaf area → report the range in which
+  the retrieval is valid and flag values beyond it.
 
 ## Evaluation specifics
 

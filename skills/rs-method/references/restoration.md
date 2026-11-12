@@ -41,11 +41,17 @@ gap filling, despeckling, denoising, spatio-temporal fusion. `task: restoration`
   no-reference measures.
 - Crops of one scene in training and test → the network memorises the scene; split by scene or
   region.
-- Evaluating by appearance alone.
+- Evaluating by appearance alone → report full-reference or no-reference metrics and a
+  downstream-task score.
 
 ## Evaluation specifics
 
-- Full-reference metrics when a reference exists: PSNR, SSIM, spectral angle (SAM), ERGAS.
+- Full-reference metrics when a reference exists: PSNR, SSIM, spectral angle (SAM), ERGAS. State
+  the data range used for PSNR and SSIM, whether they are computed on physical values or on
+  stretched or clipped 8-bit images, and the resolution ratio used for ERGAS; without these the
+  numbers do not compare with published ones.
+- Cloud removal and gap filling: report metrics on the reconstructed pixels only, by cloud or gap
+  fraction; whole-image scores are inflated by the clear pixels the method merely copies.
 - Pansharpening: reduced-resolution assessment (Wald's protocol) and a full-resolution
   no-reference index, both stated.
 - Despeckling on real data: equivalent number of looks in homogeneous areas, edge preservation,

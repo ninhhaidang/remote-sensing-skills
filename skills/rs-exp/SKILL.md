@@ -4,7 +4,7 @@ description: Run one experiment or processing run in an rs project — pick the 
 argument-hint: "[what to try, e.g. 'lr 3e-4 on top of 012' or 'baseline B1']"
 compatibility: Needs a project created by /rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
 metadata:
-  version: "1.0"
+  version: "1.1"
   last-reviewed: "2026-11-12"
 ---
 
@@ -45,8 +45,9 @@ If the thing to try is a code change rather than a config value, first make it a
 option in the run. A code change that alters results for existing configs is not a one-parameter
 run; say so and make it a `bundle` with a why.
 
-Noise first: if the ledger has no noise estimate yet (`rs_status.py` says so), propose a `repeat`
-of the baseline or running with several seeds before tuning anything. Without it every comparison
+Noise first: if the ledger has no noise estimate yet, or one that rests on fewer than three
+repeats (`rs_status.py` says so), propose `repeat` runs of the baseline or running with several
+seeds before tuning anything. Without it every comparison
 ends as `no-noise-estimate`.
 
 ### What repeats do not show
@@ -72,7 +73,9 @@ rs_run.py new --slug rep1 --parent 000 --kind repeat --code B1 --why "noise esti
 
 The script refuses: changes to keys that do not exist, changes that change nothing, more than one
 change outside `bundle`, unknown plan codes, a duplicate of an existing run, and any run when
-`rs_check exp` fails. Do not work around a refusal; fix the cause or ask the user.
+`rs_check exp` fails. A sweep is checked as a whole first, so leave the parent's current value out
+of `--values`. Numbers are written in a form every YAML reader loads as a number (`3e-4` becomes
+`0.0003`). Do not work around a refusal; fix the cause or ask the user.
 
 `--seeds 0,1,2` records seeds in `run.json`; the project's run script decides how to use them.
 

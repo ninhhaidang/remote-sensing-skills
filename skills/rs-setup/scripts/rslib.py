@@ -363,12 +363,22 @@ def load_state(root):
     return load_yaml(Path(root) / RS_DIR / "state.yaml", use_pyyaml=False)
 
 
+def yaml_float(v):
+    """Float as text that every YAML reader loads as a number: PyYAML (YAML 1.1) reads
+    '3e-4' and '1e-05' as strings because the mantissa has no dot."""
+    s = repr(float(v))
+    m, e, x = s.partition("e")
+    return (m + ".0e" + x) if e and "." not in m else s
+
+
 def _yaml_scalar_text(v):
     if v is None:
         return "null"
     if isinstance(v, bool):
         return "true" if v else "false"
-    if isinstance(v, (int, float)):
+    if isinstance(v, float):
+        return yaml_float(v)
+    if isinstance(v, int):
         return repr(v)
     s = str(v)
     if s == "" or re.search(r"[:#\[\]{},&*!|>'\"%@`]", s) or s.lower() in (
@@ -409,15 +419,33 @@ def protocol_codes(root):
     A code (H1 hypothesis, B1 baseline, A1 ablation) is defined by a line that
     starts with it, optionally after a list marker, a table pipe or bold:
     "- **H1**: ...", "| B2 | ...", "A1. ...". Mentions inside sentences
-    (e.g. Sentinel-2 band "B8") do not define codes."""
+    (e.g. Sentinel-2 band "B8") do not define codes. When the protocol has a
+    "Plan" heading only that section is read, so a band table elsewhere
+    ("| B8 | NIR |") does not define codes either."""
     p = protocol_path(root)
     if not p.exists():
         return []
+    text = p.read_text(encoding="utf-8")
+    m = re.search(r"^(#+)[^\n]*\bplan\b[^\n]*$", text, re.MULTILINE | re.IGNORECASE)
+    if m:
+        end = re.search(r"^#{1,%d}\s" % len(m.group(1)), text[m.end():], re.MULTILINE)
+        text = text[m.end():m.end() + end.start()] if end else text[m.end():]
     seen = []
-    for c in PLAN_CODE_RE.findall(p.read_text(encoding="utf-8")):
+    for c in PLAN_CODE_RE.findall(text):
         if c not in seen:
             seen.append(c)
     return seen
+
+
+def track_digest(root):
+    """Hash of the config values that decide verdicts. Stored when the protocol is locked, so
+    changing the primary metric, its direction or the noise floor afterwards is noticed."""
+    track = (load_config(root).get("track") or {})
+    keys = {k: track.get(k) for k in ("primary_metric", "higher_is_better", "noise")}
+    keys["noise"] = keys["noise"] or {}
+    if keys["higher_is_better"] is None:
+        keys["higher_is_better"] = True
+    return hashlib.sha256(json.dumps(keys, sort_keys=True).encode("utf-8")).hexdigest()
 
 
 def protocol_status(root, state=None):
@@ -431,6 +459,10 @@ def protocol_status(root, state=None):
     if sha256_file(p) != state.get("protocol_sha256"):
         return True, False, ("docs/protocol.md changed after it was locked. Record why with "
                              "rs_state.py unlock-protocol --reason, then lock again")
+    if state.get("track_sha256") and track_digest(root) != state.get("track_sha256"):
+        return True, False, ("track.primary_metric, higher_is_better or noise in .rs/config.yaml "
+                             "changed after the protocol was locked. Restore them, or record why "
+                             "with rs_state.py unlock-protocol --reason, then lock again")
     return True, True, "locked %s" % (state.get("protocol_locked_at") or "")
 
 

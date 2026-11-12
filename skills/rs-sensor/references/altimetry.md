@@ -27,15 +27,19 @@ ice-sheet and sea-ice elevation, significant wave height.
 
 - Land in the footprint near coasts and on small water bodies corrupts waveforms → use coastal or
   inland retracking and discard poor fits.
-- Off-nadir bright water ("hooking") gives parabolic height errors along track on rivers.
+- Off-nadir bright water ("hooking") gives parabolic height errors along track on rivers → detect
+  and correct the parabola, or drop the affected measurements.
 - The onboard radiometer's wet-troposphere correction is invalid near land → use the model
   correction.
 - Reference ellipsoids differ between missions by decimetres → convert before combining.
 - Radar penetrates dry snow; laser does not → elevation differences between them are not all
   surface change.
-- Tides and seasonal signals alias into apparent trends for some orbit repeat periods.
-- Gridded products interpolate between tracks and smooth small features.
-- Geoid error and slope across a lake or along a river bias water levels between tracks.
+- Tides and seasonal signals alias into apparent trends for some orbit repeat periods → check the
+  aliasing period of the mission before fitting a trend.
+- Gridded products interpolate between tracks and smooth small features → use along-track data for
+  small targets.
+- Geoid error and slope across a lake or along a river bias water levels between tracks → work with
+  anomalies per track or virtual station.
 
 ## Quality flags
 

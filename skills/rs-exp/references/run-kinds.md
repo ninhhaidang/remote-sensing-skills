@@ -15,9 +15,11 @@ exceptions so they are visible instead of hidden.
 ## Choosing
 
 - Start every line of work from a `baseline` (B code). One baseline per B code in the protocol.
-- Before tuning, make at least one `repeat` of the baseline (or use ≥3 seeds per run). The noise
-  floor is 2 × the pooled standard deviation of repeat groups, or 2 × the larger seed standard
-  deviation of the two runs being compared, unless `track.noise` sets it in the config.
+- Before tuning, make at least three `repeat` runs of the baseline (or use ≥3 seeds per run). One
+  repeat gives a floor that is wrong more often than not. The noise floor is twice the standard
+  deviation of a difference between two runs, estimated from the repeat groups or from the seed
+  standard deviations of the two runs being compared, unless `track.noise` sets it in the config
+  (formulas in rs-track).
 - Use a `sweep` instead of several `single` runs when you already know you want a range.
 - Reach for `bundle` only with a reason you can write in one sentence. If a bundle helps, follow up
   with single-change runs to find which part matters, when it is affordable.

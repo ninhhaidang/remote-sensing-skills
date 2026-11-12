@@ -5,7 +5,7 @@ disable-model-invocation: true
 argument-hint: "[project folder]"
 compatibility: Python 3.8+; scripts use the standard library only (PyYAML and matplotlib are used when installed).
 metadata:
-  version: "1.0"
+  version: "1.1"
   last-reviewed: "2026-11-12"
 ---
 
@@ -68,7 +68,9 @@ Below, `INIT` means `python <base>/scripts/rs_init.py`.
 | `configs/`, `src/rsproj/`, `scripts/`, `notebooks/`, `tests/`, `data/`, `products/`, `paper/`, `docs/research/` | project skeleton | user and agent |
 
 `rs_init.py` never overwrites an existing file except `.rs/bin/*` with `--refresh-bin`. It is safe to
-re-run to restore missing folders.
+re-run to restore missing folders. `.rs/bin/VERSION` names the plugin version the scripts were
+copied from; the session-start hook says when it differs from the installed plugin, and
+`INIT --root . --refresh-bin` brings the project up to date.
 
 ## Runtime scripts (installed in `.rs/bin/`)
 

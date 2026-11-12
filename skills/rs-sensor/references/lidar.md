@@ -34,15 +34,19 @@ geolocation error.
 - Ellipsoidal against orthometric heights, or different geoid models → metre-scale offsets.
 - Point density and scan angle differing between surveys → metrics are not comparable; thin to
   a common density or use robust metrics.
-- Leaf-on against leaf-off acquisitions change canopy penetration and height metrics.
+- Leaf-on against leaf-off acquisitions change canopy penetration and height metrics → record the
+  season and do not mix the two in one model.
 - Ground classification fails under dense canopy and on steep slopes → canopy heights biased.
-- Spaceborne footprints on slopes: terrain relief inside the footprint inflates height metrics.
+- Spaceborne footprints on slopes: terrain relief inside the footprint inflates height metrics →
+  filter by slope or apply a slope correction.
 - Footprint geolocation error of several metres to over ten metres → do not match to small plots
   or single pixels without aggregation.
 - Weak beams and daytime acquisitions are noisier (ICESat-2); low-sensitivity shots miss ground
-  under dense canopy (GEDI).
-- Flight-line overlap doubles density locally; intensity is not calibrated across surveys.
-- Rasterised products inherit the acquisition date; forests and cities change.
+  under dense canopy (GEDI) → filter by beam type, sun elevation and sensitivity.
+- Flight-line overlap doubles density locally; intensity is not calibrated across surveys →
+  normalise density before computing metrics, and do not compare raw intensity.
+- Rasterised products inherit the acquisition date; forests and cities change → record the
+  acquisition date and compare it with the imagery date.
 
 ## Quality flags
 

@@ -35,6 +35,17 @@ def main():
             print(out.stdout.strip() or out.stderr.strip())
         except Exception as e:  # never break session start
             print("(status unavailable: %s)" % e)
+    try:  # .rs/bin is a copy of the plugin's scripts; say when it is from another version
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir,
+                               ".claude-plugin", "plugin.json"), encoding="utf-8") as f:
+            plugin = "remote-sensing-skills %s" % json.load(f)["version"]
+        with open(os.path.join(root, ".rs", "bin", "VERSION"), encoding="utf-8") as f:
+            installed = f.read().strip()
+        if installed != plugin:
+            print(".rs/bin is from %s but the plugin is %s: refresh it with rs_init.py --root . "
+                  "--refresh-bin (see /rs-setup)." % (installed, plugin))
+    except (OSError, ValueError, KeyError):
+        pass  # copied into a project (--project-hooks), or no VERSION file
     print("Before other work, answer from this status or run /rs-ask. "
           "Use .rs/bin scripts for runs, ledger, journal and state.")
     return 0

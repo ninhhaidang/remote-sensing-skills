@@ -71,7 +71,12 @@ def next_steps(root, cfg, state, rows, meta, open_q, F, nxt_step):
                 out.append("all plan codes have runs: review REPORT.md; when results are final, /rs-write")
         if not meta["noise_cfg"].get(meta["primary"]) and not meta["repeat_noise"] and \
                 any(r["status"] == "done" for r in rows):
-            out.append("no noise estimate yet: add a repeat run of the baseline (rs_run.py new --kind repeat)")
+            out.append("no noise estimate yet: add repeat runs of the baseline, at least 3 "
+                       "(rs_run.py new --kind repeat)")
+        elif not meta["noise_cfg"].get(meta["primary"]) and \
+                0 < meta["repeat_count"].get(meta["primary"], 0) < 3:
+            out.append("the noise floor rests on %d repeat run(s): add repeats of the baseline to "
+                       "reach 3 before trusting verdicts" % meta["repeat_count"][meta["primary"]])
     if open_q:
         out.append("open questions in the journal: %s" % ", ".join(e["id"] for e in open_q[:5]))
     return out

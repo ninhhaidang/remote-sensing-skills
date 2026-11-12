@@ -3,7 +3,7 @@ name: rs-stack
 description: Knowledge on putting remote sensing data on one grid — co-registration and how to check it, the common grid, resampling choices per data type, multi-sensor and multi-temporal stacking, compositing and gap handling. Use when combining images from different dates or sensors, reprojecting or resampling rasters, or building stacks and composites.
 user-invocable: false
 metadata:
-  version: "1.0"
+  version: "1.1"
   last-reviewed: "2026-11-12"
 ---
 
@@ -23,13 +23,17 @@ sensor). Stacks are written to `data/stack/` and listed in `data/manifest.json` 
 - Choose the resolution of the coarsest input that matters, or the target product resolution.
   Resampling to a finer grid adds no information; say so when it is done for convenience.
 - Reproject once, from the original data to the final grid. Chains of reprojections blur.
+- Check whether a source registers pixels by their corner (area) or their centre (point); DEMs
+  and some netCDF/HDF products use the centre. Reading one as the other shifts the data by half
+  a pixel.
 
 ## Resampling by data type
 
 | Data | Method | Why |
 |---|---|---|
-| Class labels, masks, quality flags | nearest | no invented classes |
-| Reflectance, backscatter in linear power, temperature | bilinear or cubic when changing grid at similar resolution; average when going coarser | averaging respects the footprint |
+| Class labels | nearest at similar resolution; mode or per-class fractions when going coarser | no invented classes; nearest keeps one arbitrary pixel of a coarse cell |
+| Masks, quality flags | nearest at similar resolution; when going coarser, flag the cell if any input pixel is flagged, or keep a valid-fraction layer (unpack bit flags first) | contamination must not vanish |
+| Reflectance, backscatter in linear power, temperature | bilinear or cubic when changing grid at similar resolution (bilinear for linear power: cubic overshoots below zero next to bright targets); average when going coarser | averaging respects the footprint |
 | Backscatter in dB | convert to linear, resample, convert back | the mean of dB is not the dB of the mean |
 | Angles, aspect, phase | resample sine and cosine, or the complex value | wrap-around |
 | Heights (DEM) | bilinear or cubic; derive slope after resampling | avoids stair-steps |

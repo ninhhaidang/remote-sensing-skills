@@ -20,9 +20,13 @@ soil, built-up and burned surfaces. Needs daylight and clear sky.
 
 1. Select the level; do not mix levels in one analysis.
 2. Apply scale and offset to get reflectance, read from each product's metadata.
-   - Sentinel-2: from processing baseline 04.00 (scenes after 2022-01-25) the integer values are
-     shifted by 1000 (`BOA_ADD_OFFSET` / `RADIO_ADD_OFFSET`); earlier scenes are not. Two L2A
-     scenes on either side of that date differ by a constant unless the offset is applied.
+   - Sentinel-2: from processing baseline 04.00 (in operation since 2022-01-25) the integer
+     values carry an offset of −1000 (`BOA_ADD_OFFSET` / `RADIO_ADD_OFFSET`), so
+     `reflectance = (DN − 1000) / 10000`; older baselines have no offset. Decide per product from
+     its baseline or the offset tag in its metadata, never from the sensing date: reprocessed
+     archive scenes (Collection-1, baseline 05.00) carry the offset too, and old and reprocessed
+     versions of one scene can coexist. Two L2A scenes of different baselines differ by a
+     constant unless the offset is applied.
    - Harmonised collections (Earth Engine `COPERNICUS/S2_SR_HARMONIZED`, and some other mirrors)
      have already shifted the newer scenes back. Do not apply the offset again.
    - Landsat Collection 2 Level-2 surface reflectance: `DN × 0.0000275 − 0.2`.
@@ -37,6 +41,11 @@ soil, built-up and burned surfaces. Needs daylight and clear sky.
 
 - Mixing L1C and L2A, or collections and baselines with different offsets → check a stable target
   across the change date.
+- Scaling before masking: DN 0 is nodata in Sentinel-2 and Landsat Collection 2 products, and
+  becomes −0.1 or −0.2 "reflectance" once scale and offset are applied → mask nodata first.
+- Band numbers are not portable: NIR is B5 on Landsat 8/9 but B4 on Landsat 4–7; Sentinel-2 has a
+  broad 10 m NIR (B8) and a narrow 20 m one (B8A) → index code reused across sensors silently
+  computes another index; select bands by wavelength name, not by number.
 - Correcting the Sentinel-2 offset twice on an already harmonised collection → the error is
   inverted, not removed. Find out which kind of collection the data came from before correcting.
 - Masking after computing an index or a composite → mask reflectance first, and report the share
@@ -49,7 +58,8 @@ soil, built-up and burned surfaces. Needs daylight and clear sky.
   surface change.
 - Terrain shadow read as water or burned area → use a slope and illumination mask.
 - Overlapping Sentinel-2 tiles and orbits give duplicate observations of one day → deduplicate.
-- Landsat 7 scan-line gaps after 2003; Landsat 5 and 7 orbit drift late in life.
+- Landsat 7 scan-line gaps after 2003; Landsat 5 and 7 orbit drift late in life → check the
+  acquisition time, and mask gaps rather than filling them silently.
 - Index saturation in dense vegetation (NDVI) → use an index suited to the range.
 - Composites hide which date each pixel came from → keep a date or count layer.
 
@@ -93,7 +103,8 @@ Links resolved on 2026-11-12. Read these for current product versions, flags and
 ## Review status
 
 Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. Confirmed against
-provider pages: the Sentinel-2 baseline 04.00 shift and the harmonised collection (Earth Engine
-catalogue), and the Landsat Collection 2 surface reflectance scale and offset (USGS). Everything
+provider pages: the Sentinel-2 baseline 04.00 shift, its presence in the reprocessed archive
+(Collection-1) and the formula (ESA Sentinel-2 Annual Performance Report 2025, SentiWiki), the
+harmonised collection (Earth Engine catalogue), and the Landsat Collection 2 surface reflectance scale and offset (USGS). Everything
 else is general knowledge: confirm values in the product's own documentation before relying on
 them.

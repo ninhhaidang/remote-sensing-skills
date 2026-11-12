@@ -3,7 +3,7 @@ name: rs-method
 description: Method knowledge packs for remote sensing — deep learning, foundation models, classical ML, indices and thresholds, physical models, time series, change detection, object detection, InSAR, restoration — each giving when to use it, baselines, parameters worth sweeping, failure modes and evaluation specifics. Use when choosing a method or baseline, planning which parameters to test, or interpreting a method's results, loading only the packs named in methods in .rs/config.yaml.
 user-invocable: false
 metadata:
-  version: "1.0"
+  version: "1.1"
   last-reviewed: "2026-11-12"
 ---
 

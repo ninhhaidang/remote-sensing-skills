@@ -19,7 +19,7 @@ and the baseline every learned method must beat.
 
 1. The index. Common ones: NDVI and EVI (vegetation), NDWI (green–NIR, open water), MNDWI
    (green–SWIR, water in built-up areas), NDMI (NIR–SWIR, vegetation water), NBR (burn), NDBI
-   (built-up), NDSI (snow). For SAR: single-polarisation backscatter, polarisation ratio.
+   (built-up), NDSI (snow; the same green–SWIR formula as MNDWI). For SAR: single-polarisation backscatter, polarisation ratio.
 2. The threshold value: sweep it and plot the metric against it.
 3. The thresholding rule: fixed; Otsu or minimum-error on the histogram; the same on tiles or
    sub-regions selected for bimodality; per scene against one global value.
@@ -33,11 +33,18 @@ and the baseline every learned method must beat.
   the scene) → threshold lands in the wrong place; use tiled or region-selected thresholding.
 - A threshold tuned on one scene and applied to other dates, sensors or regions → illumination,
   atmosphere and calibration shift the index; evaluate transfer on independent scenes.
-- Index computed on unscaled integers, or on top-of-atmosphere against surface reflectance → the
-  numbers differ; a literature threshold applies only to the level it was derived on.
-- Confusers with the same index value: cloud and terrain shadow as water; dark roofs and asphalt;
-  wind-roughened or vegetated water in SAR; irrigated crops as forest.
-- Saturation: NDVI flattens over dense vegetation.
+- Index computed on integers that still carry an additive offset, or on top-of-atmosphere
+  against surface reflectance → the numbers differ; a literature threshold applies only to the
+  level it was derived on. A pure scale factor cancels in a normalised difference; an offset
+  (Sentinel-2 baseline 04.00 and later, Landsat Collection 2; see the multispectral pack) does
+  not, and indices with constants (EVI, SAVI) need reflectance.
+- `a − b` on unsigned integers wraps around instead of going negative → convert to float first.
+- Confusers with the same index value: cloud and terrain shadow as water; snow and ice as water
+  in MNDWI (it is the snow index); dark roofs and asphalt;
+  wind-roughened or vegetated water in SAR; irrigated crops as forest → add the auxiliary mask that
+  separates them, and report errors per confuser.
+- Saturation: NDVI flattens over dense vegetation → use an index that keeps responding (EVI, a
+  red-edge index).
 - Mixed pixels at edges: the threshold decides the area, so report sensitivity.
 
 ## Evaluation specifics

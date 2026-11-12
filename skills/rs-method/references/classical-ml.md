@@ -39,9 +39,11 @@ per-object features.
   them as physical importance; use grouped or permutation importance with care.
 - Prediction outside the feature space of the training data (new region, season, sensor) is
   unconstrained → map the area of applicability or say where the model was not trained.
-- Unscaled features for SVM and nearest-neighbour methods.
+- Unscaled features for SVM and nearest-neighbour methods → standardise with statistics from the
+  training data.
 - Tuning hyperparameters and reporting on the same folds → use nested or held-out evaluation.
-- Leaky features: coordinates, acquisition ids, or layers derived from the reference map.
+- Leaky features: coordinates, acquisition ids, or layers derived from the reference map → drop
+  them, and check feature importance for a single dominant feature.
 
 ## Evaluation specifics
 

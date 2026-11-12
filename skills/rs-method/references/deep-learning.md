@@ -24,7 +24,8 @@ classification, regression of maps.
 2. Input: which bands and sensors, normalisation scheme, patch size (context).
 3. Loss and imbalance handling: cross-entropy, Dice, focal, class weights, sampling of rare classes.
 4. Encoder and pretraining: from scratch, ImageNet, remote-sensing pretraining.
-5. Augmentation: flips and 90° rotations are safe; radiometric augmentation needs care.
+5. Augmentation: flips and 90° rotations are safe for nadir optical inputs without directional
+   channels; radiometric augmentation needs care.
 6. Batch size, weight decay, epochs and early-stopping patience.
 
 ## Failure modes
@@ -39,7 +40,10 @@ classification, regression of maps.
 - Batch normalisation with very small batches → unstable; use group normalisation or larger batches.
 - Checkpoint or hyperparameters selected on the test split → the test number is no longer a test.
 - Augmentation that breaks the physics: arbitrary scaling of SAR intensity, band shuffling,
-  colour jitter on calibrated reflectance.
+  colour jitter on calibrated reflectance; flips and rotations of SAR (layover and shadow have a
+  fixed direction relative to the look direction) or of stacks with a directional channel
+  (aspect, flow direction, sun or incidence azimuth) → transform the channel values with the
+  geometry, or test the augmentation as a parameter.
 - High run-to-run variance with small datasets → one run proves nothing; use seeds and repeats.
 - Good patch metrics, poor maps → seams and edge effects at inference (rs-map).
 

@@ -42,12 +42,13 @@ false alarm rate detectors for bright targets in SAR.
 - Tiles of one scene in both training and test → leakage; split by scene or area.
 - Training only on tiles that contain objects → many false alarms over empty land or sea.
 - Look-alikes by sensor: ship wakes, sea clutter and azimuth ambiguities in SAR; roofs, shadows
-  and containers in optical.
+  and containers in optical → add them as hard negatives and report false alarms per type.
 
 ## Evaluation specifics
 
-- Mean average precision with the IoU threshold and box type stated (at 0.5, and averaged over
-  thresholds); precision and recall at the operating confidence threshold.
+- Mean average precision with the IoU threshold, box type and AP protocol stated (at 0.5, and
+  averaged over thresholds; 11-point, all-point and 101-point interpolation give different
+  numbers on the same detections); precision and recall at the operating confidence threshold.
 - For very small objects, IoU is unstable → centre-distance matching, stated explicitly.
 - When the goal is counting: count error per scene or area.
 - Evaluate on whole scenes after tiling and merging, the way the detector will be used.

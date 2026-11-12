@@ -16,7 +16,7 @@ all-weather.
 
 ## Preprocessing chain
 
-1. Choose level and version; keep ascending and descending overpasses separate.
+1. Choose level and version; keep morning and evening overpasses separate.
 2. Apply retrieval quality flags and surface-condition flags.
 3. Keep the provider's grid, or aggregate finer data to it; do not interpolate it to image scale.
 4. Match to in situ data in time (overpass hour) and by depth and footprint.
@@ -30,11 +30,16 @@ all-weather.
 - Retrievals fail or degrade under dense vegetation, frozen ground, snow, open water inside the
   footprint, mountains, and near coasts → mask them.
 - Radio-frequency interference, strongest at L-band in some regions → use the flags.
-- L-band senses the top few centimetres of soil; root-zone moisture is a model product.
+- L-band senses the top few centimetres of soil; root-zone moisture is a model product → compare
+  with in situ sensors at matching depth, and name model products as such.
 - Morning and evening overpasses differ (temperature gradients, dew) → do not mix without checking.
-- Downscaled soil moisture inherits patterns from its auxiliary data (optical, radar, model),
-  which may be the very predictors under study.
-- Sensor transitions and algorithm versions create steps in long records.
+  Separate them by local time, not by orbit direction: the 6 am pass is descending for SMAP and
+  ascending for SMOS.
+- Downscaled soil moisture inherits patterns from its auxiliary data (optical, radar, model), which
+  may be the very predictors under study → use the native-resolution product when those predictors
+  are part of the analysis.
+- Sensor transitions and algorithm versions create steps in long records → use a consistent
+  reprocessed record, or test for a break at each transition.
 
 ## Quality flags
 
@@ -72,6 +77,6 @@ Links resolved on 2026-11-12. Read these for current product versions, flags and
 
 ## Review status
 
-Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
-sections above was checked against provider documentation. Everything else is general knowledge:
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. Only some statements were checked against
+provider or published sources. Confirmed against NASA sources (JPL, NSIDC): the SMAP and SMOS morning and evening pass directions. Everything else is general knowledge:
 confirm values in the product's own documentation before relying on them.

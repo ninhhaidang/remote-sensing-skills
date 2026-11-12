@@ -33,9 +33,12 @@ orthomosaics, surface models and point clouds. RGB, multispectral or thermal cam
 - Wind moves vegetation and water between frames → matching fails, canopy is smeared.
 - Tiles cut from one mosaic placed in both training and test → near-duplicates; split by flight,
   field or site (rs-valid).
-- Ground sampling distance varies with terrain height under constant altitude flights.
-- Multi-date comparison needs centimetre-level co-registration; RTK alone may not suffice.
-- View-angle effects and hot spot across each frame, strong at low sun.
+- Ground sampling distance varies with terrain height under constant altitude flights → fly
+  terrain-following, or report the range of ground sampling distance.
+- Multi-date comparison needs centimetre-level co-registration; RTK alone may not suffice → use
+  common ground control points or co-register the dates to each other.
+- View-angle effects and hot spot across each frame, strong at low sun → fly near solar noon with
+  high overlap and use the central part of each frame.
 - Height products are in the survey's vertical datum; check before differencing with other DEMs.
 
 ## Quality flags

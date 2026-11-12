@@ -4,7 +4,7 @@ description: Knowledge for the experiment ledger of an rs project — how ledger
 user-invocable: false
 compatibility: Needs a project created by /rs-setup (.rs/) and Python 3.8+; scripts use the standard library only. Figures need matplotlib.
 metadata:
-  version: "1.0"
+  version: "1.1"
   last-reviewed: "2026-11-12"
 ---
 
@@ -39,20 +39,26 @@ Markdown report or figures. Never edit these files; the guard blocks it.
 
 ## Noise floor and verdict
 
-The noise floor for a metric comes from, in order:
+The noise floor is twice the standard deviation of the difference between two runs that differ
+only by chance. For a metric it comes from, in order:
 
-1. `track.noise.<metric>` in `.rs/config.yaml` (`config`), set by the user;
-2. 2 × pooled standard deviation over repeat groups, each group being a parent plus its `repeat`
-   runs (`repeats`);
-3. 2 × the larger seed standard deviation of the two runs compared, when both have ≥2 seeds
-   (`seeds`).
+1. `track.noise.<metric>` in `.rs/config.yaml` (`config`), set by the user before the protocol is
+   locked;
+2. 2 × √2 × the pooled standard deviation over repeat groups, each group being a parent plus its
+   `repeat` runs (`repeats`). The √2 is there because a Δ is a difference of two runs, each with
+   its own noise;
+3. 2 × √(s_a²/n_a + s_b²/n_b) from the seed standard deviations and seed counts of the two runs
+   compared, when both have ≥2 seeds (`seeds`).
 
 Verdict of a run against its parent: `|Δ| ≤ noise` → `within-noise`; otherwise `better` or `worse`
 according to `track.higher_is_better`. No noise source → `no-noise-estimate`. Root runs →
 `no-parent`. Missing metrics or unfinished parent → `n/a`.
 
-The factor 2 is a convention, not a significance test. With few repeats the estimate itself is
-noisy; say so when a verdict hinges on it, and suggest more repeats rather than a statistical claim.
+With a well-estimated noise level, about 1 comparison in 20 passes this threshold by chance alone.
+It is still a convention, not a significance test: with few repeats the estimate itself is noisy
+(`REPORT.md` and `rs_status.py` say how many repeat runs it rests on, and flag fewer than 3), and
+a sweep makes several comparisons at once, so one `better` among many values is weak evidence.
+Say so when a verdict hinges on it, and suggest more repeats rather than a statistical claim.
 
 ## REPORT.md sections
 
