@@ -103,7 +103,8 @@ Links resolved on 2026-11-12. Read these for current product versions, flags and
 ## Review status
 
 Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. Confirmed against
-provider pages: the Sentinel-2 baseline 04.00 shift and the harmonised collection (Earth Engine
-catalogue), and the Landsat Collection 2 surface reflectance scale and offset (USGS). Everything
+provider pages: the Sentinel-2 baseline 04.00 shift, its presence in the reprocessed archive
+(Collection-1) and the formula (ESA Sentinel-2 Annual Performance Report 2025, SentiWiki), the
+harmonised collection (Earth Engine catalogue), and the Landsat Collection 2 surface reflectance scale and offset (USGS). Everything
 else is general knowledge: confirm values in the product's own documentation before relying on
 them.

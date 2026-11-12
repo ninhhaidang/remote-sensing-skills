@@ -22,9 +22,12 @@ Intensity from GRD:
 2. Remove thermal noise, then border noise.
 3. Radiometric calibration (to beta0 when terrain flattening follows).
 4. Terrain flattening to gamma0 in sloping terrain.
-5. Speckle filtering only if the method needs it, before geocoding: resampling correlates
-   neighbouring pixels and changes the statistics that adaptive filters assume. For series,
-   prefer a multi-temporal filter on the co-registered stack (which may already be geocoded).
+5. Speckle filtering only if the method needs it. The common SNAP workflow filters before
+   geocoding (resampling correlates neighbouring pixels, which the adaptive filters do not
+   assume); some operational chains (ASF HyP3, the GFM flood service) filter after terrain
+   correction, and the difference in backscatter is reported as small. Pick one order per
+   project and write it in the data card. For series, prefer a multi-temporal filter on the
+   co-registered stack (which may already be geocoded).
 6. Range-Doppler terrain correction with a DEM, onto the project grid.
 7. Convert to dB last, and only for display or as model input.
 
@@ -49,7 +52,7 @@ decomposition → geocode.
 - Double bounce in flooded vegetation and urban areas raises backscatter where open water lowers it
   → a single low-backscatter threshold misses them; treat them as separate classes.
 - The constellation changed: Sentinel-1B failed in December 2021 and Sentinel-1C was launched
-  only in December 2024, so in many regions the revisit went from 6 to 12 days, or one pass
+  in December 2024 and fully operational only from May 2025, so in many regions the revisit went from 6 to 12 days, or one pass
   direction disappeared, for the years in between → check the acquisition density of a series
   before reading a change in it.
 
@@ -89,6 +92,7 @@ Links resolved on 2026-11-12. Read these for current product versions, flags and
 
 Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py` (one book, the SAR
 Handbook, is registered outside CrossRef and two CRC books match by title only). Confirmed against
-provider pages: that power (linear) scale is the one suited to statistics and dB is not suited to
+provider pages: the Sentinel-1B failure (23 December 2021) and the Sentinel-1C launch (5 December
+2024) and operational date (ESA, SentiWiki); that power (linear) scale is the one suited to statistics and dB is not suited to
 all of them (ASF, Introduction to SAR). Everything else is general knowledge: confirm values in
 the product's own documentation before relying on them.

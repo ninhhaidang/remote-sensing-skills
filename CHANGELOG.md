@@ -35,9 +35,11 @@ Projects created with an earlier version: run `rs_init.py --root . --refresh-bin
   coarser, cubic on linear power, pixel registration (rs-stack); tile overlap and border weight
   (rs-map); boundary exclusion limited to training data and the two valid ways to obtain an
   accuracy sample (rs-ref).
-- These pack statements come from the review and general knowledge; only the Sentinel-2
-  reprocessing, the GRD filter order and the SMAP/SMOS pass times were looked up, and none was
-  checked against a primary provider document.
+- Checked against ESA documents (SentiWiki): the Sentinel-2 offset in reprocessed archive scenes,
+  the Sentinel-1B failure and the Sentinel-1C dates. The GRD speckle-filter order is a
+  convention (filtered before geocoding in the SNAP workflow, after it in some operational
+  chains), so the pack now says to choose one and record it. The other pack statements come from
+  the review and general knowledge and are not checked against provider documents.
 
 ## 0.4.0 — 2026-11-12
 
