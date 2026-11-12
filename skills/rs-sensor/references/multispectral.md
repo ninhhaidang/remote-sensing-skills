@@ -19,8 +19,14 @@ soil, built-up and burned surfaces. Needs daylight and clear sky.
 ## Preprocessing chain
 
 1. Select the level; do not mix levels in one analysis.
-2. Apply scale and offset to get reflectance. Sentinel-2 products from processing baseline 04.00
-   (early 2022) include an additive offset that earlier ones do not.
+2. Apply scale and offset to get reflectance, read from each product's metadata.
+   - Sentinel-2: from processing baseline 04.00 (scenes after 2022-01-25) the integer values are
+     shifted by 1000 (`BOA_ADD_OFFSET` / `RADIO_ADD_OFFSET`); earlier scenes are not. Two L2A
+     scenes on either side of that date differ by a constant unless the offset is applied.
+   - Harmonised collections (Earth Engine `COPERNICUS/S2_SR_HARMONIZED`, and some other mirrors)
+     have already shifted the newer scenes back. Do not apply the offset again.
+   - Landsat Collection 2 Level-2 surface reflectance: `DN × 0.0000275 − 0.2`.
+   Record the processing baseline of every scene in the manifest, not only the level.
 3. Mask cloud, cloud shadow, cirrus and snow with the product's mask or a dedicated detector;
    dilate the cloud mask by a few pixels.
 4. Resample bands to the project grid (rs-stack); state how 20 m bands were brought to 10 m.
@@ -31,6 +37,10 @@ soil, built-up and burned surfaces. Needs daylight and clear sky.
 
 - Mixing L1C and L2A, or collections and baselines with different offsets → check a stable target
   across the change date.
+- Correcting the Sentinel-2 offset twice on an already harmonised collection → the error is
+  inverted, not removed. Find out which kind of collection the data came from before correcting.
+- Masking after computing an index or a composite → mask reflectance first, and report the share
+  of valid pixels per scene; drop scenes that are mostly masked.
 - Residual cloud, haze and shadow → they dominate outliers in a series; inspect, and use a
   stricter mask rather than trusting one flag.
 - Different sensors compared as if identical → bandpasses differ (NDVI from Landsat and
@@ -57,10 +67,33 @@ networks, expressed as accuracy, precision and uncertainty per band.
 
 - Drusch, M. et al. (2012). Sentinel-2: ESA's optical high-resolution mission for GMES
   operational services. *Remote Sensing of Environment* 120, 25–36.
+  doi:10.1016/j.rse.2011.11.026
 - Wulder, M. A. et al. (2019). Current status of Landsat program, science, and applications.
   *Remote Sensing of Environment* 225, 127–147.
+  doi:10.1016/j.rse.2019.02.015
 - Zhu, Z. & Woodcock, C. E. (2012). Object-based cloud and cloud shadow detection in Landsat
   imagery. *Remote Sensing of Environment* 118, 83–94.
+  doi:10.1016/j.rse.2011.10.028
 - Main-Knorn, M. et al. (2017). Sen2Cor for Sentinel-2. *Proc. SPIE* 10427.
+  doi:10.1117/12.2278218
 - Claverie, M. et al. (2018). The Harmonized Landsat and Sentinel-2 surface reflectance data set.
   *Remote Sensing of Environment* 219, 145–161.
+  doi:10.1016/j.rse.2018.09.002
+
+## Provider documentation
+
+- <https://sentiwiki.copernicus.eu/web/s2-products>
+- <https://sentiwiki.copernicus.eu/web/s2-processing>
+- <https://www.usgs.gov/landsat-missions/landsat-collection-2-level-2-science-products>
+- <https://hls.gsfc.nasa.gov/>
+- <https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED>
+
+Links resolved on 2026-11-12. Read these for current product versions, flags and scale factors.
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. Confirmed against
+provider pages: the Sentinel-2 baseline 04.00 shift and the harmonised collection (Earth Engine
+catalogue), and the Landsat Collection 2 surface reflectance scale and offset (USGS). Everything
+else is general knowledge: confirm values in the product's own documentation before relying on
+them.

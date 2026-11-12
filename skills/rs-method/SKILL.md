@@ -38,10 +38,11 @@ random forest) is cheap and belongs in almost every plan.
 
 ## Limits of the packs
 
-The packs are checklists written from general knowledge. Model names, weights and benchmarks
-move fast, and defaults differ between libraries: confirm them in the library's or model's own
-documentation, and record the versions used in the run config. The references listed are
-starting points; cite one only after opening it (rs-research).
+Each pack ends with **Review status**: the date of the last review and what was checked. The
+packs are checklists written from general knowledge. Model names, weights and benchmarks move
+fast, and defaults differ between libraries: confirm them in the library's or model's own
+documentation, and record the versions used in the run config. The references were checked to
+exist (CrossRef), not re-read; cite one only after opening it (rs-research).
 
 ## A method without a pack
 

@@ -40,7 +40,17 @@ did not open is listed as a lead, not a citation.
    `documentation page`. Numbers are copied with their context (dataset, split, metric).
    Your own reasoning is marked "inferred".
 
-5. **Write `docs/research/options.md`**: 2–3 candidate approaches, each with data, method,
+5. **Verify the references.** Give every source its DOI in the Sources table when it has one,
+   then run `python <base>/scripts/rs_cite.py docs/research/*.md` (`<base>` is this skill's
+   directory; in a project, `python .rs/bin/rs_cite.py`). It looks each reference up in CrossRef:
+   - `verified`: title and year match the record.
+   - `mismatch`: fix the reference from the record, or drop it if it is a different work.
+   - `not_found`: books, proceedings, datasets and preprints are often absent; open the source
+     and confirm by hand, and say so in the "Read" column.
+   A reference that cannot be confirmed either way moves to "Not read". The check proves the
+   work exists and is cited correctly; it does not prove that the note's claim is in it.
+
+6. **Write `docs/research/options.md`**: 2–3 candidate approaches, each with data, method,
    validation idea (how calibration and validation stay independent — see rs-valid), main risks,
    rough cost (data volume, compute hours, labelling effort) and what would make it fail. End with
    a recommendation and a suggested project profile for `/rs-setup`:
@@ -55,7 +65,7 @@ did not open is listed as a lead, not a citation.
    has_learning: true
    ```
 
-6. **Hand over.** Tell the user the options in a few lines, what is still unknown, and the next
+7. **Hand over.** Tell the user the options in a few lines, what is still unknown, and the next
    step: `/rs-setup` if there is no `.rs/`, otherwise `/rs-plan`. In a project with `.rs/`, record
    the outcome: `python .rs/bin/rs_journal.py add --kind note --text "Research notes: ..."`.
 
@@ -67,3 +77,6 @@ did not open is listed as a lead, not a citation.
   design was; random-pixel splits inflate numbers (rs-valid).
 - Stop and ask before downloading data. Acquisition belongs to `/rs-data`.
 - Leads that were not opened go in a "Not read" list at the end of the note, without claims.
+- Rank sources by reliability: provider documentation and publisher pages first, indexed
+  metadata (CrossRef, arXiv) second, search-engine summaries and blogs last and never as the only
+  support for a fact about a dataset.

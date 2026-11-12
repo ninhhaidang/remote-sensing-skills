@@ -50,14 +50,34 @@ AOD, column spectrometers for gases); for AOD, the fraction within the expected 
 
 ## Key references
 
-- Veefkind, J. P. et al. (2012). TROPOMI on the ESA Sentinel-5 Precursor. *Remote Sensing of
-  Environment* 120, 70–83.
+- Veefkind, J. P. et al. (2012). TROPOMI on the ESA Sentinel-5 Precursor: a GMES mission for
+  global observations of the atmospheric composition for climate, air quality and ozone layer
+  applications. *Remote Sensing of Environment* 120, 70–83.
+  doi:10.1016/j.rse.2011.09.027
 - Eskes, H. J. & Boersma, K. F. (2003). Averaging kernels for DOAS total-column satellite
   retrievals. *Atmospheric Chemistry and Physics* 3, 1285–1291.
+  doi:10.5194/acp-3-1285-2003
 - Levy, R. C. et al. (2013). The Collection 6 MODIS aerosol products over land and ocean.
   *Atmospheric Measurement Techniques* 6, 2989–3034.
+  doi:10.5194/amt-6-2989-2013
 - Lyapustin, A. et al. (2018). MODIS Collection 6 MAIAC algorithm. *Atmospheric Measurement
   Techniques* 11, 5741–5765.
+  doi:10.5194/amt-11-5741-2018
 - Crisp, D. et al. (2017). The on-orbit performance of the Orbiting Carbon Observatory-2 (OCO-2)
   instrument and its radiometrically calibrated products. *Atmospheric Measurement Techniques*
   10, 59–81.
+  doi:10.5194/amt-10-59-2017
+
+## Provider documentation
+
+- <https://sentiwiki.copernicus.eu/web/s5p-products>
+- <https://www.tropomi.eu/>
+- <https://ocov2.jpl.nasa.gov/>
+
+Links resolved on 2026-11-12. Read these for current product versions, flags and scale factors.
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
+sections above was checked against provider documentation. Everything else is general knowledge:
+confirm values in the product's own documentation before relying on them.

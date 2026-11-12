@@ -56,10 +56,23 @@ check what is current.
 
 - Jakubik, J. et al. (2023). Foundation models for generalist geospatial artificial intelligence.
   *arXiv:2310.18660*.
+  doi:10.48550/arxiv.2310.18660
 - Cong, Y. et al. (2022). SatMAE: pre-training transformers for temporal and multi-spectral
   satellite imagery. *NeurIPS*.
+  doi:10.52202/068431-0015
 - Reed, C. J. et al. (2023). Scale-MAE: a scale-aware masked autoencoder for multiscale
   geospatial representation learning. *ICCV*.
+  doi:10.1109/iccv51070.2023.00378
 - Wang, Y. et al. (2023). SSL4EO-S12: a large-scale multimodal, multitemporal dataset for
-  self-supervised learning in Earth observation. *IEEE Geoscience and Remote Sensing Magazine* 11(3).
+  self-supervised learning in Earth observation. *IEEE Geoscience and Remote Sensing Magazine*
+  11(3), 98–106.
+  doi:10.1109/mgrs.2023.3281651
 - Lacoste, A. et al. (2023). GEO-Bench: toward foundation models for Earth monitoring. *NeurIPS*.
+  doi:10.52202/075280-2223
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py` (one preprint is
+registered outside CrossRef). No statement in the sections above was checked against the methods'
+papers or library documentation: it is general knowledge, so confirm defaults and model details
+there before relying on them.

@@ -57,10 +57,21 @@ false alarm rate detectors for bright targets in SAR.
 
 - Xia, G.-S. et al. (2018). DOTA: a large-scale dataset for object detection in aerial images.
   *CVPR*.
+  doi:10.1109/cvpr.2018.00418
 - Li, K. et al. (2020). Object detection in optical remote sensing images: a survey and a new
   benchmark. *ISPRS Journal of Photogrammetry and Remote Sensing* 159, 296–307.
-- Ren, S. et al. (2015). Faster R-CNN: towards real-time object detection with region proposal
-  networks. *NeurIPS*.
+  doi:10.1016/j.isprsjprs.2019.11.023
+- Ren, S. et al. (2017). Faster R-CNN: towards real-time object detection with region proposal
+  networks. *IEEE Transactions on Pattern Analysis and Machine Intelligence* 39, 1137–1149.
+  doi:10.1109/tpami.2016.2577031
 - Lin, T.-Y. et al. (2017). Focal loss for dense object detection. *ICCV*.
+  doi:10.1109/iccv.2017.324
 - Ding, J. et al. (2019). Learning RoI transformer for oriented object detection in aerial
   images. *CVPR*.
+  doi:10.1109/cvpr.2019.00296
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
+sections above was checked against the methods' papers or library documentation: it is general
+knowledge, so confirm defaults and model details there before relying on them.

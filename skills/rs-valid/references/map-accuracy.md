@@ -70,11 +70,17 @@ support mismatch between a point measurement and a pixel.
 
 - Olofsson, P. et al. (2014). Good practices for estimating area and assessing accuracy of land
   change. *Remote Sensing of Environment* 148, 42–57.
+  doi:10.1016/j.rse.2014.02.015
 - Stehman, S. V. & Foody, G. M. (2019). Key issues in rigorous accuracy assessment of land cover
   products. *Remote Sensing of Environment* 231, 111199.
-- Pontius, R. G. & Millones, M. (2011). Death to Kappa. *International Journal of Remote Sensing*
-  32, 4407–4429.
+  doi:10.1016/j.rse.2019.05.018
+- Pontius, R. G. & Millones, M. (2011). Death to Kappa: birth of quantity disagreement and
+  allocation disagreement for accuracy assessment. *International Journal of Remote Sensing* 32,
+  4407–4429.
+  doi:10.1080/01431161.2011.552923
 - Roberts, D. R. et al. (2017). Cross-validation strategies for data with temporal, spatial,
   hierarchical, or phylogenetic structure. *Ecography* 40, 913–929.
+  doi:10.1111/ecog.02881
 - Ploton, P. et al. (2020). Spatial validation reveals poor predictive performance of large-scale
   ecological mapping models. *Nature Communications* 11, 4540.
+  doi:10.1038/s41467-020-18321-y

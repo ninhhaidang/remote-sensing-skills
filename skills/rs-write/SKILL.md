@@ -26,11 +26,11 @@ text is written from it. All commands are `python .rs/bin/<script>` from the pro
    the user wants. Use `rs_query.py code <CODE>` for each.
 
    ```markdown
-   | # | Claim | Status | Evidence | Number |
-   |---|---|---|---|---|
-   | C1 | Adding SAR improves flood mIoU over optical only (H2) | supported | 002-sar vs 000-base, verdict better, noise from repeats | Δ +0.0307 val |
-   | C2 | Learning rate tuning helps (H1) | not supported | sweep S004, all worse | — |
-   | C3 | Attention module contributes (A1) | inconclusive | 009, within-noise | — |
+   | # | Claim | Type | Status | Evidence | Number |
+   |---|---|---|---|---|---|
+   | C1 | Adding SAR improves flood mIoU over optical only (H2) | method | supported | 002-sar vs 000-base, verdict better, noise from repeats | Δ +0.0307 val |
+   | C2 | Learning rate tuning helps (H1) | method | not supported | sweep S004, all worse | — |
+   | C3 | Attention module contributes (A1) | method | inconclusive | 009, within-noise | — |
    ```
 
    - **supported**: verdict `better` (or `worse` for a claimed degradation) against the right parent.
@@ -40,6 +40,8 @@ text is written from it. All commands are `python .rs/bin/<script>` from the pro
      `rs_query.py` or `REPORT.md`, with the split named (val or test).
    - A code with no finished run is listed as *not run*. `probe` runs are not evidence.
    - Map claims (area, accuracy) cite `docs/accuracy.md` and give the confidence interval.
+   - Type is one of `method`, `validation`, `product`, `generalisation`, `trend`, `attribution`,
+     `rare-event`, `novelty`, `release` (defined in [references/self-review.md](references/self-review.md)).
 
 2. **Show the claims to the user** and settle the story: which claims carry the paper, which
    negative results are reported (all protocol codes are, at least in a table).
@@ -59,7 +61,16 @@ text is written from it. All commands are `python .rs/bin/<script>` from the pro
 
 5. **Check the draft against the claims.** Every number in the text appears in `paper/claims.md`,
    `REPORT.md`, a `test_metrics.json` or `docs/accuracy.md`. Remove or flag any that does not.
-   Then `rs_state.py set-stage write` and journal what was written.
+
+6. **Check the references.** `rs_cite.py <reference list or draft>.md` looks each one up in
+   CrossRef. Fix every `mismatch`; confirm every `not_found` by hand or remove it.
+
+7. **Self-review** with [references/self-review.md](references/self-review.md): type each claim,
+   apply only the checks that claim depends on, and write the concerns that matter to
+   `paper/review.md` with the smallest change that resolves each. Show them to the user; do not
+   start new runs yourself.
+
+8. `rs_state.py set-stage write` and journal what was written.
 
 ## Wording
 

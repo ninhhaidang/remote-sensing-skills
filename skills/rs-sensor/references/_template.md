@@ -26,3 +26,11 @@ What is usually reported for this data type, and against what reference.
 ## Key references
 
 Starting points. Cite only after opening.
+
+## Provider documentation
+
+Links to the official product guides, with the date they were last opened.
+
+## Review status
+
+Reviewed <YYYY-MM-DD>. What was checked against which source, and what was not.

@@ -52,13 +52,25 @@ and the baseline every learned method must beat.
 
 - Tucker, C. J. (1979). Red and photographic infrared linear combinations for monitoring
   vegetation. *Remote Sensing of Environment* 8, 127–150.
+  doi:10.1016/0034-4257(79)90013-0
 - McFeeters, S. K. (1996). The use of the Normalized Difference Water Index (NDWI) in the
   delineation of open water features. *International Journal of Remote Sensing* 17, 1425–1432.
+  doi:10.1080/01431169608948714
 - Gao, B.-C. (1996). NDWI — a normalized difference water index for remote sensing of vegetation
   liquid water from space. *Remote Sensing of Environment* 58, 257–266.
+  doi:10.1016/s0034-4257(96)00067-3
 - Xu, H. (2006). Modification of normalised difference water index (NDWI) to enhance open water
   features in remotely sensed imagery. *International Journal of Remote Sensing* 27, 3025–3033.
+  doi:10.1080/01431160600589179
 - Huete, A. et al. (2002). Overview of the radiometric and biophysical performance of the MODIS
   vegetation indices. *Remote Sensing of Environment* 83, 195–213.
+  doi:10.1016/s0034-4257(02)00096-2
 - Otsu, N. (1979). A threshold selection method from gray-level histograms. *IEEE Transactions on
   Systems, Man, and Cybernetics* 9, 62–66.
+  doi:10.1109/tsmc.1979.4310076
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
+sections above was checked against the methods' papers or library documentation: it is general
+knowledge, so confirm defaults and model details there before relying on them.

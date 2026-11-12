@@ -61,15 +61,27 @@ tracks for vertical and east–west components.
 ## Key references
 
 - Hanssen, R. F. (2001). *Radar Interferometry: Data Interpretation and Error Analysis*. Kluwer.
+  doi:10.1007/0-306-47633-9
 - Ferretti, A. et al. (2001). Permanent scatterers in SAR interferometry. *IEEE Transactions on
   Geoscience and Remote Sensing* 39, 8–20.
+  doi:10.1109/36.898661
 - Berardino, P. et al. (2002). A new algorithm for surface deformation monitoring based on small
   baseline differential SAR interferograms. *IEEE Transactions on Geoscience and Remote Sensing*
   40, 2375–2383.
+  doi:10.1109/tgrs.2002.803792
 - Chen, C. W. & Zebker, H. A. (2002). Phase unwrapping for large SAR interferograms: statistical
   segmentation and generalized network models. *IEEE Transactions on Geoscience and Remote
   Sensing* 40, 1709–1719.
+  doi:10.1109/tgrs.2002.802453
 - Yunjun, Z. et al. (2019). Small baseline InSAR time series analysis: unwrapping error
   correction and noise reduction. *Computers & Geosciences* 133, 104331.
+  doi:10.1016/j.cageo.2019.104331
 - Ansari, H. et al. (2021). Study of systematic bias in measuring surface deformation with SAR
   interferometry. *IEEE Transactions on Geoscience and Remote Sensing* 59, 1285–1301.
+  doi:10.1109/tgrs.2020.3003421
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
+sections above was checked against the methods' papers or library documentation: it is general
+knowledge, so confirm defaults and model details there before relying on them.

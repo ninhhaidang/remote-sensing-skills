@@ -9,7 +9,12 @@ What is being asked, for which area and period, with which data.
 
 ## 2. Hypotheses
 
-What result would support each hypothesis, and what would reject it.
+At most two main hypotheses. For each:
+
+- **Supports it:** the result, in terms of the primary metric and the noise floor.
+- **Rejects it:** the result that would make us drop it.
+- **Anti-claim:** the simpler explanation to rule out (more parameters, more data, longer
+  training, leakage, season), and the plan code that tests it.
 
 ## 3. Data and reference
 
@@ -32,9 +37,9 @@ Sensors, dates, AOI, reference data and its source. Link `docs/data-card.md` onc
 
 ## 6. Plan
 
-- **B1**: <baseline>.
-- **H1**: <hypothesis run(s)> — expected effect and why.
-- **A1**: <ablation> — what is removed and what it tests.
+- **B1**: <baseline>. (main text)
+- **H1**: <hypothesis run(s)> — expected effect and why. (main text)
+- **A1**: <ablation> — what is removed, and which anti-claim it rules out. (main text | appendix)
 
 ## 7. Compute and stopping rules
 

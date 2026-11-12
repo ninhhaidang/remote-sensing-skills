@@ -31,7 +31,8 @@ decomposition → geocode.
 
 ## Pitfalls
 
-- Averaging, resampling or filtering in dB → do arithmetic in linear power.
+- Averaging, resampling or filtering in dB → do arithmetic and statistics in linear power; use dB
+  for display and for thresholds on water. (A median is the same in both scales; a mean is not.)
 - Mixing sigma0, gamma0 and beta0, or products flattened with different DEMs → one convention
   per project, written in the data card.
 - Mixing ascending and descending passes or different relative orbits → incidence angle and look
@@ -58,8 +59,29 @@ edge preservation, the ratio image. For calibration: stability over corner refle
 ## Key references
 
 - Torres, R. et al. (2012). GMES Sentinel-1 mission. *Remote Sensing of Environment* 120, 9–24.
+  doi:10.1016/j.rse.2011.05.028
 - Small, D. (2011). Flattening gamma: radiometric terrain correction for SAR imagery. *IEEE
   Transactions on Geoscience and Remote Sensing* 49, 3081–3093.
+  doi:10.1109/tgrs.2011.2120616
 - Lee, J.-S. & Pottier, E. (2009). *Polarimetric Radar Imaging: From Basics to Applications*. CRC Press.
+  doi:10.1201/9781420054989
 - Flores-Anderson, A. I. et al. (eds.) (2019). *The SAR Handbook*. NASA SERVIR.
+  doi:10.25966/nr2c-s697
 - Woodhouse, I. H. (2006). *Introduction to Microwave Remote Sensing*. CRC Press.
+  doi:10.1201/9781315272573
+
+## Provider documentation
+
+- <https://sentiwiki.copernicus.eu/web/s1-products>
+- <https://sentiwiki.copernicus.eu/web/s1-processing>
+- <https://hyp3-docs.asf.alaska.edu/guides/introduction_to_sar/>
+
+Links resolved on 2026-11-12. Read these for current product versions, flags and scale factors.
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py` (one book, the SAR
+Handbook, is registered outside CrossRef and two CRC books match by title only). Confirmed against
+provider pages: that power (linear) scale is the one suited to statistics and dB is not suited to
+all of them (ASF, Introduction to SAR). Everything else is general knowledge: confirm values in
+the product's own documentation before relying on them.

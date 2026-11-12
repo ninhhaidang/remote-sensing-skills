@@ -49,11 +49,29 @@ spaceborne laser altimetry, reported by land cover and slope class.
 ## Key references
 
 - Farr, T. G. et al. (2007). The Shuttle Radar Topography Mission. *Reviews of Geophysics* 45, RG2004.
+  doi:10.1029/2005rg000183
 - Rizzoli, P. et al. (2017). Generation and performance assessment of the global TanDEM-X digital
   elevation model. *ISPRS Journal of Photogrammetry and Remote Sensing* 132, 119–139.
+  doi:10.1016/j.isprsjprs.2017.08.008
 - Yamazaki, D. et al. (2017). A high-accuracy map of global terrain elevations. *Geophysical
   Research Letters* 44, 5844–5853.
+  doi:10.1002/2017gl072874
 - Hawker, L. et al. (2022). A 30 m global map of elevation with forests and buildings removed.
   *Environmental Research Letters* 17, 024016.
+  doi:10.1088/1748-9326/ac4d4f
 - Höhle, J. & Höhle, M. (2009). Accuracy assessment of digital elevation models by means of
   robust statistical methods. *ISPRS Journal of Photogrammetry and Remote Sensing* 64, 398–406.
+  doi:10.1016/j.isprsjprs.2009.02.003
+
+## Provider documentation
+
+- <https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM>
+- <https://www.earthdata.nasa.gov/data/instruments/srtm>
+
+Links resolved on 2026-11-12. Read these for current product versions, flags and scale factors.
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
+sections above was checked against provider documentation. Everything else is general knowledge:
+confirm values in the product's own documentation before relying on them.

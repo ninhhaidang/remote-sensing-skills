@@ -50,8 +50,26 @@ RMSE and correlation of water level anomalies against tide gauges or river and l
 ## Key references
 
 - Fu, L.-L. & Cazenave, A. (eds.) (2001). *Satellite Altimetry and Earth Sciences*. Academic Press.
+  doi:10.1016/s0074-6142(01)x8144-8
 - Vignudelli, S. et al. (eds.) (2011). *Coastal Altimetry*. Springer.
+  doi:10.1007/978-3-642-12796-0
 - Donlon, C. J. et al. (2021). The Copernicus Sentinel-6 mission: enhanced continuity of
   satellite sea level measurements from space. *Remote Sensing of Environment* 258, 112395.
+  doi:10.1016/j.rse.2021.112395
 - Biancamaria, S. et al. (2016). The SWOT mission and its capabilities for land hydrology.
   *Surveys in Geophysics* 37, 307–337.
+  doi:10.1007/s10712-015-9346-y
+
+## Provider documentation
+
+- <https://www.aviso.altimetry.fr/>
+- <https://sentiwiki.copernicus.eu/web/s3-altimetry-instruments>
+- <https://swot.jpl.nasa.gov/>
+
+Links resolved on 2026-11-12. Read these for current product versions, flags and scale factors.
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
+sections above was checked against provider documentation. Everything else is general knowledge:
+confirm values in the product's own documentation before relying on them.

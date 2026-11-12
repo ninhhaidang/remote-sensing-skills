@@ -2,18 +2,18 @@
 
 Bộ skill cho Claude Code (và các agent theo chuẩn Agent Skills) để làm dự án nghiên cứu viễn thám từ ý tưởng tới bài viết. Nó dùng cho mọi loại cảm biến và phương pháp, vì phần riêng của từng dự án nằm trong hồ sơ dự án và các gói kiến thức.
 
-## Trạng thái (v0.2.0)
+## Trạng thái (v0.3.0)
 
 | Phần | Trạng thái |
 |---|---|
 | Khung plugin, hook | Đã viết: `.claude-plugin/`, `hooks/hooks.json` (in trạng thái đầu phiên, chặn sửa file được bảo vệ) |
 | Lõi: `rs-setup`, `rs-exp`, `rs-track`, `rs-log`, `rs-ask` | Đã viết, có script và test tự động |
-| `rs-research`, `rs-plan`, `rs-data`, `rs-write` | Đã viết quy trình và mẫu file; không có script riêng |
+| `rs-research`, `rs-plan`, `rs-data`, `rs-write` | Đã viết quy trình và mẫu file. `rs-research` có script `rs_cite.py` (kiểm chứng trích dẫn qua CrossRef); `rs-write` có danh sách tự phản biện theo loại luận điểm |
 | `rs-valid` | Đã viết, có script `rs_accuracy.py` (độ chính xác bản đồ, ước lượng diện tích) và test |
 | `rs-ref`, `rs-stack`, `rs-map`, `rs-diag` | Đã viết kiến thức và danh sách kiểm tra; không có script |
-| `rs-sensor`, `rs-method` | Đã viết 10 gói cảm biến và 10 gói phương pháp, viết từ kiến thức chung, chưa đối chiếu tài liệu gốc |
+| `rs-sensor`, `rs-method` | Đã viết 10 gói cảm biến và 10 gói phương pháp. Tài liệu tham khảo đã soát qua CrossRef; nội dung phần lớn vẫn là kiến thức chung, mỗi gói ghi rõ đã đối chiếu gì ở mục *Review status* |
 
-Cả bộ có 21 bài test tự động cho script. Chưa skill nào được chạy thử với agent trong một dự án thật.
+Cả bộ có 23 bài test tự động cho script. Chưa skill nào được chạy thử với agent trong một dự án thật.
 
 Nội dung SKILL.md viết bằng tiếng Anh. Script chỉ cần thư viện chuẩn Python 3.8+ (dùng PyYAML nếu có, matplotlib để vẽ biểu đồ).
 
@@ -41,7 +41,7 @@ Sau đó trong thư mục dự án: `/rs-setup`. Chạy test của bộ skill: `
 | `rs-exp` | Chạy một thí nghiệm hoặc một lần xử lý | Bạn và agent | `experiments/NNN/`, sổ cái, báo cáo |
 | `rs-ask` | Hỏi tiến độ, việc tiếp theo, kết quả, lý do | Bạn và agent | Không ghi gì (chỉ đọc) |
 | `rs-log` | Ghi chú, tổng kết định kỳ | Bạn và agent | `journal/` |
-| `rs-write` | Viết bài | Chỉ bạn | `paper/claims.md` |
+| `rs-write` | Viết bài | Chỉ bạn | `paper/claims.md`, `paper/review.md` |
 
 **Tầng 2: skill chuyên môn.** Giữ kiến thức: làm việc đó thế nào cho đúng. Agent tự dùng, và chúng không hiện trong danh sách lệnh.
 
@@ -126,7 +126,7 @@ my-project/
 ├── .rs/
 │   ├── config.yaml           # hồ sơ dự án
 │   ├── state.yaml            # giai đoạn, protocol đã khóa, tập test đã mở chưa
-│   └── bin/                  # rs_check, rs_state, rs_run, rs_ledger, rs_journal, rs_status, rs_query, rs_accuracy
+│   └── bin/                  # rs_check, rs_state, rs_run, rs_ledger, rs_journal, rs_status, rs_query, rs_accuracy, rs_cite
 ├── docs/
 │   ├── research/             # ý tưởng, tài liệu, phương án
 │   ├── protocol.md           # câu hỏi, metric, kế hoạch có mã (H1, B1, A1)
@@ -151,7 +151,7 @@ my-project/
 ├── journal/
 │   ├── INDEX.md              # câu hỏi mở, quyết định, ngõ cụt, bài học (tạo tự động)
 │   └── 2026-11-12.md
-└── paper/                    # claims.md, figures/
+└── paper/                    # claims.md, review.md, figures/
 ```
 
 ## Hai loại sổ
@@ -174,7 +174,7 @@ my-project/
 - **Protocol đã khóa thì muốn đổi phải ghi lý do vào nhật ký** (`rs_state.py unlock-protocol --reason`).
 - **Nhật ký chỉ ghi thêm, không sửa.**
 - **Việc tốn kém hoặc không quay lại được thì agent dừng lại hỏi bạn.**
-- **`rs-research` chỉ trích dẫn tài liệu đã thực sự mở được.**
+- **`rs-research` chỉ trích dẫn tài liệu đã thực sự mở được**, và soát từng tài liệu bằng `rs_cite.py`.
 - **Mọi câu trả lời của `rs-ask` dẫn nguồn và ghi rõ là ghi nhận, suy luận hay kiến thức chung.**
 
 Hook `rs_guard.py` chặn agent sửa trực tiếp: file đã có trong `data/raw/`, `journal/`, `.rs/state.yaml`, `.rs/bin/`, `run.json` và `metrics.json` của các lần chạy, sổ cái và báo cáo, và `docs/protocol.md` khi đang khóa. Với lệnh Bash, việc kiểm tra là phỏng đoán theo cú pháp, nên chỉ là rào chắn chống nhầm lẫn chứ không phải cơ chế bảo mật.
@@ -192,7 +192,7 @@ remote-sensing-skills/
 │   └── rs-valid/     rs-map/    rs-track/ rs-diag/
 │       └── mỗi skill: SKILL.md · references/ · scripts/ · assets/
 ├── evals/                    # câu lệnh thử: core.json (lõi), workflow.json (các skill còn lại)
-├── tests/                    # test_core.py, test_accuracy.py, fixtures/
+├── tests/                    # test_core.py, test_accuracy.py, test_cite.py, fixtures/
 └── README.md · LICENSE · CHANGELOG.md
 ```
 
@@ -204,13 +204,16 @@ Script chạy trong dự án nằm ở thư mục `scripts/` của skill sở h�
 2. **Đầu vào**: `rs-research`, `rs-plan`. *(xong ở v0.2.0)*
 3. **Dữ liệu và kiểm chứng**: `rs-data`, `rs-valid`, `rs-ref`, `rs-stack`, cùng các gói cảm biến và phương pháp. *(xong ở v0.2.0)*
 4. **Đầu ra**: `rs-diag`, `rs-map`, `rs-write`. *(xong ở v0.2.0)*
-5. **Dùng thử**: chạy cả luồng trong một dự án thật, sửa theo kết quả, đối chiếu các gói kiến thức với tài liệu gốc.
+5. **Soát và học từ bộ skill khác** (v0.3.0): kiểm chứng trích dẫn, ngày rà soát từng gói, eval có `must_not`, phản luận điểm trong protocol, tự phản biện trước khi viết.
+6. **Dùng thử**: chạy cả luồng trong một dự án thật, sửa theo kết quả, đối chiếu tiếp các gói kiến thức với tài liệu gốc.
 
 ## Điều chưa chắc chắn
 
 - Script đã chạy qua test tự động, nhưng chưa skill nào được dùng trong một dự án thật với agent.
 - Chưa kiểm chứng trong Claude Code: trường frontmatter `disable-model-invocation` và `user-invocable` có cho đúng hành vi "chỉ bạn gọi" và "ẩn khỏi danh sách lệnh" không; hook SessionStart có đưa trạng thái vào bối cảnh như mong đợi không; skill chính có tự gọi skill chuyên môn ổn định không.
 - Ngưỡng nhiễu mặc định (2 × độ lệch chuẩn) là quy ước, không phải kiểm định thống kê.
-- Các gói kiến thức trong `rs-sensor` và `rs-method` viết từ kiến thức chung. Hệ số tỉ lệ, cờ chất lượng, phiên bản xử lý và danh sách tài liệu tham khảo chưa được đối chiếu với tài liệu gốc; cần đối chiếu và dùng thật trước khi coi là đáng tin.
+- Các gói kiến thức trong `rs-sensor` và `rs-method` viết từ kiến thức chung. Ngày 2026-11-12 đã soát 105 tài liệu tham khảo: 102 khớp CrossRef, 2 có DOI đăng ký ngoài CrossRef, 1 không có DOI. Việc soát chỉ xác nhận tài liệu tồn tại và ghi đúng, không xác nhận nội dung gói khớp với tài liệu.
+- Mới có vài dữ kiện được đối chiếu với trang nhà cung cấp: mốc baseline 04.00 của Sentinel-2 và bộ đã hài hòa, hệ số tỉ lệ Landsat Collection 2 (phản xạ bề mặt và nhiệt độ bề mặt), và thang công suất cho thống kê SAR. Phần còn lại chưa đối chiếu; mục *Review status* cuối mỗi gói ghi rõ.
+- `rs_cite.py` cần mạng và phụ thuộc CrossRef; sách, kỷ yếu, bộ dữ liệu và bản thảo thường không có ở đó nên phải soát tay.
 - `rs_accuracy.py` chỉ hỗ trợ lấy mẫu ngẫu nhiên phân tầng với tầng là lớp của bản đồ; kết quả khớp ví dụ trong Olofsson và cs. (2014).
 - Các quy tắc của `rs-data`, `rs-stack`, `rs-map` (ví dụ đơn vị chia không trùng giữa train/val/test, file `.meta.json` cạnh sản phẩm) do agent tuân theo, chưa có script kiểm tra.

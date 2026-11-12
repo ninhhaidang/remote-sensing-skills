@@ -56,12 +56,23 @@ models for water, atmospheric radiative transfer codes.
 
 - Jacquemoud, S. et al. (2009). PROSPECT + SAIL models: a review of use for vegetation
   characterization. *Remote Sensing of Environment* 113, S56–S66.
+  doi:10.1016/j.rse.2008.01.026
 - Verrelst, J. et al. (2015). Optical remote sensing and the retrieval of terrestrial vegetation
   bio-geophysical properties — a review. *ISPRS Journal of Photogrammetry and Remote Sensing*
   108, 273–290.
+  doi:10.1016/j.isprsjprs.2015.05.005
 - Attema, E. P. W. & Ulaby, F. T. (1978). Vegetation modeled as a water cloud. *Radio Science*
   13, 357–364.
+  doi:10.1029/rs013i002p00357
 - Rodgers, C. D. (2000). *Inverse Methods for Atmospheric Sounding: Theory and Practice*. World
   Scientific.
+  doi:10.1142/3171
 - Vermote, E. F. et al. (1997). Second simulation of the satellite signal in the solar spectrum,
   6S: an overview. *IEEE Transactions on Geoscience and Remote Sensing* 35, 675–686.
+  doi:10.1109/36.581987
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
+sections above was checked against the methods' papers or library documentation: it is general
+knowledge, so confirm defaults and model details there before relying on them.

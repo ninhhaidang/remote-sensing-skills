@@ -52,10 +52,24 @@ agreement with ground spectrometer targets.
 
 - Westoby, M. J. et al. (2012). 'Structure-from-Motion' photogrammetry: a low-cost, effective
   tool for geoscience applications. *Geomorphology* 179, 300–314.
+  doi:10.1016/j.geomorph.2012.08.021
 - James, M. R. & Robson, S. (2014). Mitigating systematic error in topographic models derived
   from UAV and ground-based image networks. *Earth Surface Processes and Landforms* 39, 1413–1420.
+  doi:10.1002/esp.3609
 - Aasen, H. et al. (2018). Quantitative remote sensing at ultra-high resolution with UAV
   spectroscopy: a review of sensor technology, measurement procedures, and data correction
   workflows. *Remote Sensing* 10, 1091.
+  doi:10.3390/rs10071091
 - Tmušić, G. et al. (2020). Current practices in UAS-based environmental monitoring. *Remote
   Sensing* 12, 1001.
+  doi:10.3390/rs12061001
+
+## Provider documentation
+
+No single provider. Use the camera's and the photogrammetry software's manuals.
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
+sections above was checked against provider documentation. Everything else is general knowledge:
+confirm values in the product's own documentation before relying on them.

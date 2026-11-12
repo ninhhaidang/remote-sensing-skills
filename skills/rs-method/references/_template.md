@@ -25,3 +25,7 @@ What to report for this family, and what the usual metric hides.
 ## Key references
 
 Starting points. Cite only after opening.
+
+## Review status
+
+Reviewed <YYYY-MM-DD>. What was checked against which source, and what was not.

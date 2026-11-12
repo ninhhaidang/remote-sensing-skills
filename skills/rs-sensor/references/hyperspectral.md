@@ -54,11 +54,32 @@ reconstruction: spectral angle, RMSE of abundances or spectra.
 - Green, A. A. et al. (1988). A transformation for ordering multispectral data in terms of image
   quality with implications for noise removal. *IEEE Transactions on Geoscience and Remote
   Sensing* 26, 65–74.
-- Kruse, F. A. et al. (1993). The spectral image processing system (SIPS). *Remote Sensing of
-  Environment* 44, 145–163.
-- Bioucas-Dias, J. M. et al. (2012). Hyperspectral unmixing overview. *IEEE Journal of Selected
-  Topics in Applied Earth Observations and Remote Sensing* 5, 354–379.
+  doi:10.1109/36.3001
+- Kruse, F. A. et al. (1993). The spectral image processing system (SIPS) — interactive
+  visualization and analysis of imaging spectrometer data. *Remote Sensing of Environment* 44,
+  145–163.
+  doi:10.1016/0034-4257(93)90013-n
+- Bioucas-Dias, J. M. et al. (2012). Hyperspectral unmixing overview: geometrical, statistical,
+  and sparse regression-based approaches. *IEEE Journal of Selected Topics in Applied Earth
+  Observations and Remote Sensing* 5, 354–379.
+  doi:10.1109/jstars.2012.2194696
 - Guanter, L. et al. (2015). The EnMAP spaceborne imaging spectroscopy mission for Earth
   observation. *Remote Sensing* 7, 8830–8857.
+  doi:10.3390/rs70708830
 - Nalepa, J. et al. (2019). Validating hyperspectral image segmentation. *IEEE Geoscience and
   Remote Sensing Letters* 16, 1264–1268.
+  doi:10.1109/lgrs.2019.2895697
+
+## Provider documentation
+
+- <https://www.enmap.org/>
+- <https://earth.jpl.nasa.gov/emit/>
+- <https://www.asi.it/en/earth-science/prisma/>
+
+Links resolved on 2026-11-12. Read these for current product versions, flags and scale factors.
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
+sections above was checked against provider documentation. Everything else is general knowledge:
+confirm values in the product's own documentation before relying on them.

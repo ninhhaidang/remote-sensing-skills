@@ -58,11 +58,28 @@ survey points (RMSE, and robust measures for non-normal errors); point density a
 
 - Dubayah, R. et al. (2020). The Global Ecosystem Dynamics Investigation: high-resolution laser
   ranging of the Earth's forests and topography. *Science of Remote Sensing* 1, 100002.
+  doi:10.1016/j.srs.2020.100002
 - Markus, T. et al. (2017). The Ice, Cloud, and land Elevation Satellite-2 (ICESat-2): science
   requirements, concept, and implementation. *Remote Sensing of Environment* 190, 260–273.
+  doi:10.1016/j.rse.2016.12.029
 - Zhang, W. et al. (2016). An easy-to-use airborne LiDAR data filtering method based on cloth
   simulation. *Remote Sensing* 8, 501.
+  doi:10.3390/rs8060501
 - Wulder, M. A. et al. (2012). Lidar sampling for large-area forest characterization: a review.
   *Remote Sensing of Environment* 121, 196–209.
+  doi:10.1016/j.rse.2012.02.001
 - White, J. C. et al. (2013). A best practices guide for generating forest inventory attributes
   from airborne laser scanning data using an area-based approach. *The Forestry Chronicle* 89, 722–723.
+  doi:10.5558/tfc2013-132
+
+## Provider documentation
+
+- <https://gedi.umd.edu/>
+
+Links resolved on 2026-11-12. Read these for current product versions, flags and scale factors.
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
+sections above was checked against provider documentation. Everything else is general knowledge:
+confirm values in the product's own documentation before relying on them.

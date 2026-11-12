@@ -30,7 +30,7 @@ BIN_FILES = [
     ("rs-setup", "rslib.py"), ("rs-setup", "rs_check.py"), ("rs-setup", "rs_state.py"),
     ("rs-exp", "rs_run.py"), ("rs-track", "rs_ledger.py"), ("rs-log", "rs_journal.py"),
     ("rs-ask", "rs_status.py"), ("rs-ask", "rs_query.py"),
-    ("rs-valid", "rs_accuracy.py"),
+    ("rs-valid", "rs_accuracy.py"), ("rs-research", "rs_cite.py"),
 ]
 HOOK_FILES = ["rs_guard.py", "session_start.py"]
 

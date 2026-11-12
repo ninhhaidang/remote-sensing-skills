@@ -56,12 +56,24 @@ comparison; siamese and transformer networks trained on labelled pairs.
 
 - Singh, A. (1989). Digital change detection techniques using remotely-sensed data.
   *International Journal of Remote Sensing* 10, 989–1003.
+  doi:10.1080/01431168908903939
 - Lu, D. et al. (2004). Change detection techniques. *International Journal of Remote Sensing*
   25, 2365–2401.
+  doi:10.1080/0143116031000139863
 - Hussain, M. et al. (2013). Change detection from remotely sensed images: from pixel-based to
   object-based approaches. *ISPRS Journal of Photogrammetry and Remote Sensing* 80, 91–106.
+  doi:10.1016/j.isprsjprs.2013.03.006
 - Nielsen, A. A. (2007). The regularized iteratively reweighted MAD method for change detection
   in multi- and hyperspectral data. *IEEE Transactions on Image Processing* 16, 463–478.
+  doi:10.1109/tip.2006.888195
 - Daudt, R. C. et al. (2018). Fully convolutional siamese networks for change detection. *ICIP*.
+  doi:10.1109/icip.2018.8451652
 - Olofsson, P. et al. (2014). Good practices for estimating area and assessing accuracy of land
   change. *Remote Sensing of Environment* 148, 42–57.
+  doi:10.1016/j.rse.2014.02.015
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
+sections above was checked against the methods' papers or library documentation: it is general
+knowledge, so confirm defaults and model details there before relying on them.

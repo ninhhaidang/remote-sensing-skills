@@ -15,7 +15,8 @@ fire, volcanic and geothermal activity.
 
 ## Preprocessing chain
 
-1. Prefer a provider LST product; apply its scale and offset to get kelvin.
+1. Prefer a provider LST product; apply its scale and offset to get kelvin (Landsat Collection 2
+   Level-2 surface temperature: `DN × 0.00341802 + 149.0`).
 2. Mask cloud and cloud-adjacent pixels generously; thin cloud biases LST cold.
 3. Apply the product's quality and uncertainty layers.
 4. If retrieving from radiance: calibrate → atmospheric correction → emissivity (from land cover,
@@ -52,13 +53,34 @@ sensors at matched time and view angle.
 
 - Li, Z.-L. et al. (2013). Satellite-derived land surface temperature: current status and
   perspectives. *Remote Sensing of Environment* 131, 14–37.
+  doi:10.1016/j.rse.2012.12.008
 - Wan, Z. & Dozier, J. (1996). A generalized split-window algorithm for retrieving land-surface
   temperature from space. *IEEE Transactions on Geoscience and Remote Sensing* 34, 892–905.
+  doi:10.1109/36.508406
 - Jiménez-Muñoz, J. C. & Sobrino, J. A. (2003). A generalized single-channel method for
   retrieving land surface temperature from remote sensing data. *Journal of Geophysical Research*
   108, 4688.
-- Gillespie, A. et al. (1998). A temperature and emissivity separation algorithm for ASTER
-  images. *IEEE Transactions on Geoscience and Remote Sensing* 36, 1113–1126.
+  doi:10.1029/2003jd003480
+- Gillespie, A. et al. (1998). A temperature and emissivity separation algorithm for Advanced
+  Spaceborne Thermal Emission and Reflection Radiometer (ASTER) images. *IEEE Transactions on
+  Geoscience and Remote Sensing* 36, 1113–1126.
+  doi:10.1109/36.700995
 - Fisher, J. B. et al. (2020). ECOSTRESS: NASA's next generation mission to measure
   evapotranspiration from the International Space Station. *Water Resources Research* 56,
   e2019WR026058.
+  doi:10.1029/2019wr026058
+
+## Provider documentation
+
+- <https://www.usgs.gov/landsat-missions/landsat-collection-2-level-2-science-products>
+- <https://ecostress.jpl.nasa.gov/>
+- <https://lpdaac.usgs.gov/>
+
+Links resolved on 2026-11-12. Read these for current product versions, flags and scale factors.
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. Confirmed against
+provider pages: the Landsat Collection 2 surface temperature scale and offset (USGS). Everything
+else is general knowledge: confirm values in the product's own documentation before relying on
+them.

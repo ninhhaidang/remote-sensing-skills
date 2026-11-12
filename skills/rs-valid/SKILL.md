@@ -55,6 +55,11 @@ Choose one primary metric in the protocol; report the rest as secondary.
 - Compute metrics over the whole validation set (one confusion matrix), not as a mean of
   per-patch scores, unless the protocol says otherwise.
 - Exclude nodata and unlabelled pixels explicitly; say how.
+- Screening by quality flags or masks changes the population being evaluated: if the difficult
+  cases (thin cloud, shadow edges, steep slopes, low-quality retrievals) are filtered out,
+  accuracy is overstated for the map as delivered. Report how much was removed, and metrics per
+  quality class or condition when the product will be used there.
+- Report the share of valid observations behind each result (per scene, per period).
 - Uncertainty for run comparisons is the noise floor from repeats or seeds (rs-track).
 
 ## Test set

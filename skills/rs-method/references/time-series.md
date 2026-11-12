@@ -56,11 +56,22 @@ LandTrendr); sequence networks (temporal convolution, recurrent, attention).
 
 - Zhu, Z. & Woodcock, C. E. (2014). Continuous change detection and classification of land cover
   using all available Landsat data. *Remote Sensing of Environment* 144, 152–171.
+  doi:10.1016/j.rse.2014.01.011
 - Verbesselt, J. et al. (2010). Detecting trend and seasonal changes in satellite image time
   series. *Remote Sensing of Environment* 114, 106–115.
+  doi:10.1016/j.rse.2009.08.014
 - Kennedy, R. E. et al. (2010). Detecting trends in forest disturbance and recovery using yearly
   Landsat time series: 1. LandTrendr. *Remote Sensing of Environment* 114, 2897–2910.
+  doi:10.1016/j.rse.2010.07.008
 - Gómez, C. et al. (2016). Optical remotely sensed time series data for land cover
   classification: a review. *ISPRS Journal of Photogrammetry and Remote Sensing* 116, 55–72.
+  doi:10.1016/j.isprsjprs.2016.03.008
 - Pelletier, C. et al. (2019). Temporal convolutional neural network for the classification of
   satellite image time series. *Remote Sensing* 11, 523.
+  doi:10.3390/rs11050523
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
+sections above was checked against the methods' papers or library documentation: it is general
+knowledge, so confirm defaults and model details there before relying on them.

@@ -54,8 +54,18 @@ classification, regression of maps.
 
 - Zhu, X. X. et al. (2017). Deep learning in remote sensing: a comprehensive review and list of
   resources. *IEEE Geoscience and Remote Sensing Magazine* 5(4), 8–36.
+  doi:10.1109/mgrs.2017.2762307
 - Ma, L. et al. (2019). Deep learning in remote sensing applications: a meta-analysis and review.
   *ISPRS Journal of Photogrammetry and Remote Sensing* 152, 166–177.
+  doi:10.1016/j.isprsjprs.2019.04.015
 - Ronneberger, O. et al. (2015). U-Net: convolutional networks for biomedical image segmentation.
   *MICCAI*.
+  doi:10.1007/978-3-319-24574-4_28
 - He, K. et al. (2016). Deep residual learning for image recognition. *CVPR*.
+  doi:10.1109/cvpr.2016.90
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
+sections above was checked against the methods' papers or library documentation: it is general
+knowledge, so confirm defaults and model details there before relying on them.

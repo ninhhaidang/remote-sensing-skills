@@ -51,9 +51,27 @@ RMSE, so report it.
 
 - Entekhabi, D. et al. (2010). The Soil Moisture Active Passive (SMAP) mission. *Proceedings of
   the IEEE* 98, 704–716.
+  doi:10.1109/jproc.2010.2043918
 - Kerr, Y. H. et al. (2010). The SMOS mission: new tool for monitoring key elements of the global
   water cycle. *Proceedings of the IEEE* 98, 666–687.
+  doi:10.1109/jproc.2010.2043032
 - Gruber, A. et al. (2020). Validation practices for satellite soil moisture retrievals: what are
   (the) errors? *Remote Sensing of Environment* 244, 111806.
+  doi:10.1016/j.rse.2020.111806
 - Imaoka, K. et al. (2010). Global Change Observation Mission (GCOM) for monitoring carbon,
   water cycles, and climate change. *Proceedings of the IEEE* 98, 717–734.
+  doi:10.1109/jproc.2009.2036869
+
+## Provider documentation
+
+- <https://smap.jpl.nasa.gov/>
+- <https://nsidc.org/data/smap>
+- <https://earth.esa.int/eogateway/missions/smos>
+
+Links resolved on 2026-11-12. Read these for current product versions, flags and scale factors.
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
+sections above was checked against provider documentation. Everything else is general knowledge:
+confirm values in the product's own documentation before relying on them.

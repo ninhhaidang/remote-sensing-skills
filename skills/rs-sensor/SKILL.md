@@ -35,10 +35,12 @@ One file per pack in `references/`, all with the same sections. Read only the pa
 
 ## Limits of the packs
 
-The packs are checklists written from general knowledge, not from the providers' current
-documents. Scale factors, flag values, band definitions and processing versions change: confirm
-them in the product's own user guide before relying on them, and record what you confirmed in the
-data card. The references listed are starting points; cite one only after opening it (rs-research).
+Each pack ends with **Provider documentation** (official links) and **Review status**: the date
+of the last review, and which statements were confirmed against a provider page. Everything not
+listed there is general knowledge. Scale factors, flag values, band definitions and processing
+versions change: confirm them in the linked documentation before relying on them, and record what
+you confirmed in the data card. The references were checked to exist (CrossRef), not re-read;
+cite one only after opening it (rs-research).
 
 ## A sensor without a pack
 

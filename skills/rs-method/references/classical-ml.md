@@ -55,10 +55,21 @@ per-object features.
 ## Key references
 
 - Breiman, L. (2001). Random forests. *Machine Learning* 45, 5–32.
+  doi:10.1023/a:1010933404324
 - Belgiu, M. & Drăguţ, L. (2016). Random forest in remote sensing: a review of applications and
   future directions. *ISPRS Journal of Photogrammetry and Remote Sensing* 114, 24–31.
+  doi:10.1016/j.isprsjprs.2016.01.011
 - Maxwell, A. E. et al. (2018). Implementation of machine-learning classification in remote
   sensing: an applied review. *International Journal of Remote Sensing* 39, 2784–2817.
+  doi:10.1080/01431161.2018.1433343
 - Meyer, H. & Pebesma, E. (2021). Predicting into unknown space? Estimating the area of
   applicability of spatial prediction models. *Methods in Ecology and Evolution* 12, 1620–1633.
+  doi:10.1111/2041-210x.13650
 - Chen, T. & Guestrin, C. (2016). XGBoost: a scalable tree boosting system. *KDD*.
+  doi:10.1145/2939672.2939785
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
+sections above was checked against the methods' papers or library documentation: it is general
+knowledge, so confirm defaults and model details there before relying on them.

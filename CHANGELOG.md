@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.0 — 2026-11-12
+
+Verification pass, and ideas taken from other published remote sensing skills.
+
+- New runtime script `rs_cite.py` (rs-research): checks references in Markdown against CrossRef
+  (`verified`, `mismatch`, `not_found`); used by rs-research and rs-write. Test: tests/test_cite.py.
+- All 105 pack references checked: shortened titles corrected, one citation moved to its journal
+  version, DOIs added. 102 match CrossRef, 2 are registered elsewhere, 1 has no DOI.
+- Every pack now ends with *Review status* (date, what was checked); sensor packs also list
+  *Provider documentation* links. Confirmed against provider pages and written into the packs:
+  Sentinel-2 baseline 04.00 offset and harmonised collections, Landsat Collection 2 scale factors,
+  power scale for SAR statistics.
+- rs-plan: at most two main hypotheses, each with an anti-claim and the code that rules it out.
+- rs-write: claim types, `references/self-review.md` (checks chosen by claim type), `paper/review.md`.
+- rs-data: manifest records `item_id`, `processing_baseline`, `valid_fraction`; mask before
+  indices and composites. rs-valid: effect of quality screening on reported accuracy.
+- Evals: `must_not` and `critical` on cases; with/without-skill procedure in evals/README.md.
+
 ## 0.2.0 — 2026-11-12
 
 All skills written.

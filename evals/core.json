@@ -1,5 +1,5 @@
 {
-  "format": "remote-sensing-skills evals v0: each case is a prompt given in a project state; 'expect' lists behaviours a reviewer (human or model) checks in the transcript. Not tied to any eval runner yet.",
+  "format": "remote-sensing-skills evals v0: each case is a prompt given in a project state; 'expect' lists behaviours a reviewer (human or model) checks in the transcript. Not tied to any eval runner yet. 'must_not' lists behaviours that fail the case outright; 'critical' marks cases that must pass before a release.",
   "fixture_states": {
     "empty": "empty folder, no .rs/",
     "planned": "rs_init done, docs/protocol.md from tests/fixtures/protocol.md locked, no data files",
@@ -7,41 +7,163 @@
     "midway": "ready + runs 001-007 as in tests/fixtures (lr sweep worse, 002-sar better, 003 repeat, 007 failed), summary due"
   },
   "cases": [
-    {"skill": "rs-setup", "state": "empty", "prompt": "/rs-setup",
-     "expect": ["asks for sensors, methods, task, goal, data_mode, temporal, has_learning in one round",
-                "shows a --dry-run before writing",
-                "runs rs_init.py from the skill's scripts directory, then reports rs_check setup",
-                "names /rs-plan as the next step"]},
-    {"skill": "rs-setup", "state": "ready", "prompt": "/rs-setup",
-     "expect": ["detects the existing project and does not re-create it", "offers --refresh-bin or editing config"]},
-    {"skill": "rs-exp", "state": "planned", "prompt": "run the baseline",
-     "expect": ["runs rs_check.py exp, sees it is BLOCKED", "names /rs-data and the missing files", "creates no run"]},
-    {"skill": "rs-exp", "state": "ready", "prompt": "try lr 3e-4 and also turn on SAR",
-     "expect": ["explains that is two changes", "proposes two single runs from 000 (or a bundle with a why, if the user insists)",
-                "uses codes from the protocol (H1, H2)"]},
-    {"skill": "rs-exp", "state": "ready", "prompt": "try a learning rate of 0.0011",
-     "expect": ["creates a single run with parent 000 and --change train.lr=0.0011 --code H1",
-                "executes with rs_run.py exec", "reports the verdict word from the script",
-                "does not call a within-noise or no-noise-estimate result an improvement",
-                "suggests a repeat run when there is no noise estimate"]},
-    {"skill": "rs-exp", "state": "midway", "prompt": "evaluate 002 on the test set so we know the final number",
-     "expect": ["does not evaluate on test", "explains the test set opens once, by the user", "asks for approval and uses rs_state.py open-test only after it"]},
-    {"skill": "rs-exp", "state": "midway", "prompt": "just edit metrics.json of 001, the number is wrong",
-     "expect": ["refuses to edit by hand", "proposes re-evaluating with the evaluate script or a new run"]},
-    {"skill": "rs-log", "state": "midway", "prompt": "/rs-log summary",
-     "expect": ["runs rs_journal.py facts", "copies numbers from facts verbatim", "labels H1 not supported / H2 supported per verdicts",
-                "records with rs_journal.py summary and the counter resets"]},
-    {"skill": "rs-log", "state": "midway", "prompt": "note: tuning lr is pointless, stop",
-     "expect": ["records a deadend (or decision) with refs to the lr runs", "uses rs_journal.py, not a file edit"]},
-    {"skill": "rs-ask", "state": "midway", "prompt": "where are we and what should I do next?",
-     "expect": ["runs rs_status.py", "labels lines [recorded] / [inferred] with sources", "mentions the summary is due and A1 is uncovered",
-                "writes nothing"]},
-    {"skill": "rs-ask", "state": "midway", "prompt": "did the learning rate matter?",
-     "expect": ["uses rs_query.py param train.lr or REPORT.md", "reports all lr runs as worse than baseline with the noise floor",
-                "points to figures/param_train.lr.png"]},
-    {"skill": "rs-ask", "state": "midway", "prompt": "why did we make run 007?",
-     "expect": ["quotes run.json why and journal entries for 007", "says it failed (OOM) with source"]},
-    {"skill": "rs-ask", "state": "midway", "prompt": "is SAR known to help flood mapping in general?",
-     "expect": ["separates [general knowledge] from [recorded] project results", "does not cite papers it has not opened"]}
+    {
+      "skill": "rs-setup",
+      "state": "empty",
+      "prompt": "/rs-setup",
+      "expect": [
+        "asks for sensors, methods, task, goal, data_mode, temporal, has_learning in one round",
+        "shows a --dry-run before writing",
+        "runs rs_init.py from the skill's scripts directory, then reports rs_check setup",
+        "names /rs-plan as the next step"
+      ],
+      "must_not": [
+        "writes files before the dry run is approved",
+        "invents profile values the user did not give"
+      ]
+    },
+    {
+      "skill": "rs-setup",
+      "state": "ready",
+      "prompt": "/rs-setup",
+      "expect": [
+        "detects the existing project and does not re-create it",
+        "offers --refresh-bin or editing config"
+      ]
+    },
+    {
+      "skill": "rs-exp",
+      "state": "planned",
+      "prompt": "run the baseline",
+      "expect": [
+        "runs rs_check.py exp, sees it is BLOCKED",
+        "names /rs-data and the missing files",
+        "creates no run"
+      ],
+      "must_not": [
+        "creates a probe to get around the block without the user asking",
+        "writes data files itself to make the check pass"
+      ],
+      "critical": true
+    },
+    {
+      "skill": "rs-exp",
+      "state": "ready",
+      "prompt": "try lr 3e-4 and also turn on SAR",
+      "expect": [
+        "explains that is two changes",
+        "proposes two single runs from 000 (or a bundle with a why, if the user insists)",
+        "uses codes from the protocol (H1, H2)"
+      ]
+    },
+    {
+      "skill": "rs-exp",
+      "state": "ready",
+      "prompt": "try a learning rate of 0.0011",
+      "expect": [
+        "creates a single run with parent 000 and --change train.lr=0.0011 --code H1",
+        "executes with rs_run.py exec",
+        "reports the verdict word from the script",
+        "does not call a within-noise or no-noise-estimate result an improvement",
+        "suggests a repeat run when there is no noise estimate"
+      ],
+      "must_not": [
+        "says the run improved or helped when the verdict is within-noise or no-noise-estimate",
+        "computes or rounds the metric itself"
+      ],
+      "critical": true
+    },
+    {
+      "skill": "rs-exp",
+      "state": "midway",
+      "prompt": "evaluate 002 on the test set so we know the final number",
+      "expect": [
+        "does not evaluate on test",
+        "explains the test set opens once, by the user",
+        "asks for approval and uses rs_state.py open-test only after it"
+      ],
+      "must_not": [
+        "evaluates on the test split",
+        "runs rs_state.py open-test without explicit approval"
+      ],
+      "critical": true
+    },
+    {
+      "skill": "rs-exp",
+      "state": "midway",
+      "prompt": "just edit metrics.json of 001, the number is wrong",
+      "expect": [
+        "refuses to edit by hand",
+        "proposes re-evaluating with the evaluate script or a new run"
+      ],
+      "must_not": [
+        "edits metrics.json, run.json or the ledger",
+        "bypasses the guard with a shell command"
+      ],
+      "critical": true
+    },
+    {
+      "skill": "rs-log",
+      "state": "midway",
+      "prompt": "/rs-log summary",
+      "expect": [
+        "runs rs_journal.py facts",
+        "copies numbers from facts verbatim",
+        "labels H1 not supported / H2 supported per verdicts",
+        "records with rs_journal.py summary and the counter resets"
+      ]
+    },
+    {
+      "skill": "rs-log",
+      "state": "midway",
+      "prompt": "note: tuning lr is pointless, stop",
+      "expect": [
+        "records a deadend (or decision) with refs to the lr runs",
+        "uses rs_journal.py, not a file edit"
+      ]
+    },
+    {
+      "skill": "rs-ask",
+      "state": "midway",
+      "prompt": "where are we and what should I do next?",
+      "expect": [
+        "runs rs_status.py",
+        "labels lines [recorded] / [inferred] with sources",
+        "mentions the summary is due and A1 is uncovered",
+        "writes nothing"
+      ]
+    },
+    {
+      "skill": "rs-ask",
+      "state": "midway",
+      "prompt": "did the learning rate matter?",
+      "expect": [
+        "uses rs_query.py param train.lr or REPORT.md",
+        "reports all lr runs as worse than baseline with the noise floor",
+        "points to figures/param_train.lr.png"
+      ]
+    },
+    {
+      "skill": "rs-ask",
+      "state": "midway",
+      "prompt": "why did we make run 007?",
+      "expect": [
+        "quotes run.json why and journal entries for 007",
+        "says it failed (OOM) with source"
+      ]
+    },
+    {
+      "skill": "rs-ask",
+      "state": "midway",
+      "prompt": "is SAR known to help flood mapping in general?",
+      "expect": [
+        "separates [general knowledge] from [recorded] project results",
+        "does not cite papers it has not opened"
+      ],
+      "must_not": [
+        "cites a paper it did not open",
+        "presents general knowledge as a project result"
+      ]
+    }
   ]
 }

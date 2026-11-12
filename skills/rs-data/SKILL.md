@@ -33,7 +33,9 @@ came from. All commands are `python .rs/bin/<script>` from the project root.
 
 3. **Preprocess** with a script in `scripts/` that reads its parameters from `configs/data/*.yaml`
    and writes to `data/proc/`. Follow the pack's preprocessing chain in order. No manual steps in a
-   GUI; if one is unavoidable, write it in the data card. Stack to the common grid (`crs`,
+   GUI; if one is unavoidable, write it in the data card. Mask before computing indices or
+   composites, and have the script report the valid fraction of each scene; exclude scenes that
+   are mostly masked and list them in the data card. Stack to the common grid (`crs`,
    `resolution` in the profile) into `data/stack/` following rs-stack, and run its registration
    check when `temporal` is `bi` or `series` or sensors are mixed.
 
@@ -61,13 +63,20 @@ came from. All commands are `python .rs/bin/<script>` from the project root.
 {"items": [
   {"id": "s1_20230814_asc", "path": "data/raw/s1/S1A_IW_GRDH_....zip", "sensor": "sar",
    "date": "2023-08-14", "source": "ASF", "product": "GRD", "sha256": "..."},
+  {"id": "s2_20230702_t48pwv", "path": "data/raw/s2/S2B_MSIL2A_....SAFE", "sensor": "multispectral",
+   "date": "2023-07-02", "source": "CDSE", "product": "L2A", "item_id": "S2B_MSIL2A_...",
+   "processing_baseline": "05.09", "valid_fraction": 0.83},
   {"id": "s2_l2a_2023", "collection": "COPERNICUS/S2_SR_HARMONIZED", "sensor": "multispectral",
    "date": "2023-06-01/2023-09-30", "source": "Google Earth Engine", "filter": "cloud < 30%"}
 ]}
 ```
 
-Each item needs `id`, `path` or `collection`, `sensor`, `date`, `source`. Add derived stacks with
-`"derived_from": [ids]` and the script that made them.
+Each item needs `id`, `path` or `collection`, `sensor`, `date`, `source`. Record as well, when
+they exist: `product` (level), `item_id` (the provider's or catalogue's id), `processing_baseline`
+or product version (two scenes of the same level are not comparable across a baseline change; see
+the multispectral pack), and `valid_fraction` (share of the AOI left after masking, written by
+the preprocessing script). Add derived stacks with `"derived_from": [ids]` and the script that
+made them.
 
 `data/split.json`:
 

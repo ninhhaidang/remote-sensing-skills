@@ -60,13 +60,25 @@ gap filling, despeckling, denoising, spatio-temporal fusion. `task: restoration`
   the quality of resulting images. *Photogrammetric Engineering & Remote Sensing* 63, 691–699.
 - Wang, Z. et al. (2004). Image quality assessment: from error visibility to structural
   similarity. *IEEE Transactions on Image Processing* 13, 600–612.
+  doi:10.1109/tip.2003.819861
 - Vivone, G. et al. (2015). A critical comparison among pansharpening algorithms. *IEEE
   Transactions on Geoscience and Remote Sensing* 53, 2565–2586.
+  doi:10.1109/tgrs.2014.2361734
 - Gao, F. et al. (2006). On the blending of the Landsat and MODIS surface reflectance: predicting
   daily Landsat surface reflectance. *IEEE Transactions on Geoscience and Remote Sensing* 44,
   2207–2218.
+  doi:10.1109/tgrs.2006.872081
 - Argenti, F. et al. (2013). A tutorial on speckle reduction in synthetic aperture radar images.
   *IEEE Geoscience and Remote Sensing Magazine* 1(3), 6–35.
+  doi:10.1109/mgrs.2013.2277512
 - Meraner, A. et al. (2020). Cloud removal in Sentinel-2 imagery using a deep residual neural
   network and SAR-optical data fusion. *ISPRS Journal of Photogrammetry and Remote Sensing* 166,
   333–346.
+  doi:10.1016/j.isprsjprs.2020.05.013
+
+## Review status
+
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py` (Wald et al. (1997) has
+no DOI and is not in CrossRef). No statement in the sections above was checked against the
+methods' papers or library documentation: it is general knowledge, so confirm defaults and model
+details there before relying on them.

@@ -27,7 +27,7 @@ is locked. All commands are `python .rs/bin/<script>` from the project root.
    | Section | What must be settled |
    |---|---|
    | Question | one or two questions, with area, period and data |
-   | Hypotheses | for each: the result that would support it and the result that would reject it, in terms of the primary metric and the noise floor |
+   | Hypotheses | at most two main ones. For each: the result that would support it, the result that would reject it (in terms of the primary metric and the noise floor), and the **anti-claim**: the dull explanation a reviewer will offer instead (more parameters, more data, longer training, a leak, a seasonal effect) and the run that rules it out |
    | Data and reference | sensors, dates, AOI, reference data and its source |
    | Validation design | how calibration, validation and test stay independent; the unit of the split (block, scene, site, year); when the test set opens |
    | Metrics | exactly one primary metric and its direction; secondary metrics; how noise is estimated (repeats of the baseline, or seeds per run) |
@@ -49,7 +49,9 @@ is locked. All commands are `python .rs/bin/<script>` from the project root.
    `- **B1**: ...`, `- **H1**: ...`, `- **A1**: ...`. B = baseline (a root run), H = a hypothesis
    tested by one changed parameter or one sweep, A = ablation of the full model. A code inside a
    sentence does not count (so band "B8" is safe). Keep the plan small: every code is a promise to
-   run and report it, including when the result is negative.
+   run and report it, including when the result is negative. A few strong baselines beat many
+   weak ones. Every anti-claim needs a code that tests it (usually an A or a matched B). For each
+   code say where it will be reported: main text, appendix, or cut it now.
 
 6. **Set the metric** in `.rs/config.yaml`: `track.primary_metric` (the exact key the evaluate
    step writes to `metrics.json`) and `track.higher_is_better`.
