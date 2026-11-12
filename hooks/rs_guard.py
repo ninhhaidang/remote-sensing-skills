@@ -20,8 +20,10 @@ Rules (paths relative to the project root):
   docs/protocol.md            frozen while protocol_locked is true
 
 Bash commands are checked with a best-effort parser (redirections, rm, mv, cp,
-sed -i, tee, truncate, ...). It is a guard rail against accidents, not a
-security boundary. Commands that run .rs/bin/ scripts are allowed.
+sed -i, tee, truncate, curl -o, ...; `cd` is followed). Removing or moving a
+folder that holds protected files (data/, experiments/, a run folder, .rs/)
+is blocked too. It is a guard rail against accidents, not a security
+boundary. Commands that run .rs/bin/ scripts are allowed.
 
 Exit code 2 blocks the tool call and shows the message to the agent.
 Set RS_GUARD_OFF=1 in the environment to disable.
@@ -62,7 +64,7 @@ def protocol_locked(root):
 
 
 def check(path, mode):
-    """Return a block message or None. mode is 'add' (create new) or 'modify'."""
+    """Return a block message or None. mode is 'add' (create new), 'modify' or 'remove'."""
     root = find_root(path)
     if root is None:
         return None
@@ -70,6 +72,12 @@ def check(path, mode):
     if rel.startswith(".."):
         return None
     exists = os.path.exists(path)
+    if mode == "remove":
+        if os.path.isdir(path) and (rel in (".", "data", "experiments", ".rs")
+                                    or re.fullmatch(r"experiments/\d{3,}-[^/]+", rel)):
+            return ("%s holds files that must not be deleted (raw data, run records, state). "
+                    "Ask the user; removing it is their decision." % rel)
+        mode = "modify"
 
     if rel == "data/raw" or rel.startswith("data/raw/"):
         if mode == "add" and not exists:
@@ -107,13 +115,8 @@ def bash_targets(command, cwd):
     """Yield (path, mode) pairs that a shell command would write or remove."""
     for seg in SEGMENT_SPLIT.split(command):
         seg = seg.strip()
-        if not seg or ".rs/bin/" in seg:
+        if not seg:
             continue
-        for m in REDIRECT.finditer(seg):
-            target = m.group(3).strip("'\"")
-            if target.startswith("/dev/"):
-                continue
-            yield os.path.join(cwd, target), ("modify" if m.group(2) == ">>" else "add_or_modify")
         try:
             toks = shlex.split(REDIRECT.sub(" ", seg))
         except ValueError:
@@ -123,9 +126,30 @@ def bash_targets(command, cwd):
         if not toks:
             continue
         cmd = os.path.basename(toks[0])
+        # a segment that runs a project script is allowed as a whole
+        if ".rs/bin/" in toks[0] or (cmd.startswith("python") and any(
+                ".rs/bin/" in t for t in toks[1:2])):
+            continue
+        if cmd == "cd":
+            if len(toks) > 1:
+                cwd = os.path.join(cwd, os.path.expanduser(toks[1]))
+            continue
+        for m in REDIRECT.finditer(seg):
+            target = m.group(3).strip("'\"")
+            if target.startswith("/dev/"):
+                continue
+            yield os.path.join(cwd, target), ("modify" if m.group(2) == ">>" else "add_or_modify")
         args = [t for t in toks[1:] if not t.startswith("-")]
         opts = [t for t in toks[1:] if t.startswith("-")]
-        if cmd in ("rm", "rmdir", "unlink", "truncate", "chmod", "chown", "shred"):
+
+        def dest(src, target):  # copying or moving into a folder creates folder/<name>
+            t = os.path.join(cwd, target)
+            return os.path.join(t, os.path.basename(src.rstrip("/"))) if os.path.isdir(t) else t
+
+        if cmd in ("rm", "rmdir", "unlink", "shred"):
+            for a in args:
+                yield os.path.join(cwd, a), "remove"
+        elif cmd in ("truncate", "chmod", "chown"):
             for a in args:
                 yield os.path.join(cwd, a), "modify"
         elif cmd == "sed" and any(o.startswith("-i") or o == "--in-place" for o in opts):
@@ -136,10 +160,17 @@ def bash_targets(command, cwd):
                 yield os.path.join(cwd, a), "add_or_modify"
         elif cmd == "mv" and len(args) >= 2:
             for a in args[:-1]:
-                yield os.path.join(cwd, a), "modify"
+                yield os.path.join(cwd, a), "remove"
+                yield dest(a, args[-1]), "add_or_modify"
+        elif cmd in ("cp", "ln", "install") and len(args) >= 2:
+            for a in args[:-1]:
+                yield dest(a, args[-1]), "add_or_modify"
+        elif cmd == "rsync" and len(args) >= 2:
             yield os.path.join(cwd, args[-1]), "add_or_modify"
-        elif cmd in ("cp", "ln", "rsync", "install") and len(args) >= 2:
-            yield os.path.join(cwd, args[-1]), "add_or_modify"
+        elif cmd in ("curl", "wget"):
+            for i, t in enumerate(toks[1:-1], 1):
+                if t in ("-o", "-O", "--output", "--output-document"):
+                    yield os.path.join(cwd, toks[i + 1]), "add_or_modify"
         elif cmd == "dd":
             for t in toks[1:]:
                 if t.startswith("of="):

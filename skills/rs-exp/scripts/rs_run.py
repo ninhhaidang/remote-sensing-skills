@@ -62,8 +62,10 @@ def parse_change(s):
 def apply_changes(text, changes):
     out = []
     for k, raw in changes:
-        text, old = rslib.set_yaml_value(text, k, raw)
         new = rslib.parse_scalar(raw)
+        if isinstance(new, float) and new == new and abs(new) != float("inf"):
+            raw = rslib.yaml_float(new)  # '3e-4' would reach a PyYAML reader as a string
+        text, old = rslib.set_yaml_value(text, k, raw)
         if old == new:
             raise rslib.RSError("--change %s=%s does not change anything (already %s)" % (k, raw, rslib.fmt(old)))
         out.append({"param": k, "old": old, "new": new})
@@ -147,7 +149,7 @@ def create_run(root, slug, kind, parent, src_file, changes_raw, code, why, seeds
         if not src.exists():
             raise rslib.RSError("config file not found: %s" % src_file)
     text, changes = apply_changes(src.read_text(encoding="utf-8"), changes_raw)
-    pid = parent_dir.name[:3] if parent_dir else None
+    pid = ("%03d" % rslib.run_num(parent_dir.name)) if parent_dir else None
     if kind != "repeat" and not allow_duplicate:
         dup = find_duplicate(root, pid, changes)
         if dup:
@@ -200,6 +202,18 @@ def cmd_sweep(root, a):
     if len(values) < 2:
         raise rslib.RSError("a sweep needs at least two values")
     seeds = [int(s) for s in a.seeds.split(",")] if a.seeds else None
+    # check every value before creating anything, so a bad value cannot leave half a sweep
+    parent_dir = rslib.resolve_run(root, a.parent)
+    if (parent_dir / "config.yaml").exists():
+        text = (parent_dir / "config.yaml").read_text(encoding="utf-8")
+        seen = []
+        for v in values:
+            _, ch = apply_changes(text, [(a.param, v)])
+            dup = find_duplicate(root, "%03d" % rslib.run_num(parent_dir.name), ch)
+            if dup or ch[0]["new"] in seen:
+                raise rslib.RSError("sweep value %s is already covered%s; drop it from --values" % (
+                    v, (" by run %s" % dup) if dup else " (listed twice)"))
+            seen.append(ch[0]["new"])
     sweep_id = "S%03d" % next_num(root)
     made = []
     for v in values:
@@ -220,6 +234,17 @@ def load_info(root, ref):
     return d, info
 
 
+def read_metrics(d):
+    """metrics.json of a run as a dict ({} when absent). A half-written file is a user-facing error."""
+    try:
+        m = rslib.read_json(d / "metrics.json", {})
+    except ValueError as e:
+        raise rslib.RSError("%s/metrics.json is not valid JSON (%s)" % (d.name, e))
+    if not isinstance(m, dict):
+        raise rslib.RSError("%s/metrics.json must be a JSON object" % d.name)
+    return m
+
+
 def do_start(root, d, info, command):
     if info["status"] not in ("planned",):
         raise rslib.RSError("%s is '%s'; only planned runs can start. Create a new run instead "
@@ -237,7 +262,7 @@ def do_finish(root, d, info, status, note):
         if not m.exists():
             raise rslib.RSError("%s/metrics.json is missing; a run is done only when its evaluate "
                                 "step wrote metrics. Use --status failed otherwise" % d.name)
-        split, summ = rslib.summarize_metrics(rslib.read_json(m))
+        split, summ = rslib.summarize_metrics(read_metrics(d))
         if not summ:
             raise rslib.RSError("%s/metrics.json has no numeric metrics" % d.name)
         if split == "test":
@@ -245,7 +270,10 @@ def do_finish(root, d, info, status, note):
                                 "metrics.json; the test set is opened only with rs_state.py open-test")
     fin = rslib.now_iso()
     hours = info.get("compute_hours")
-    mj = rslib.read_json(d / "metrics.json", {}) if (d / "metrics.json").exists() else {}
+    try:
+        mj = read_metrics(d)
+    except rslib.RSError as e:  # a failed or aborted run may leave a broken file; still close it
+        mj, note = {}, "%s%s" % ((note + "; ") if note else "", e)
     if rslib.is_num(mj.get("compute_hours")):
         hours = float(mj["compute_hours"])
     elif info.get("started"):

@@ -7,11 +7,14 @@ predictor, as an auxiliary input (terrain correction, topographic phase) and as 
 
 - **Surface models (DSM)** include canopy and buildings: SRTM (radar, year 2000), Copernicus DEM
   (TanDEM-X radar, early 2010s), ALOS World 3D (optical stereo), ASTER GDEM.
-- **Terrain models (DTM)**: airborne lidar DTMs; global "bare-earth" products that remove forest
-  and building bias by modelling (FABDEM, MERIT).
+- **Terrain models (DTM)**: airborne lidar DTMs; global "bare-earth" products that remove bias by
+  modelling: FABDEM (forest and buildings; check its licence before commercial use) and MERIT
+  (tree height and several error components, but not buildings).
 - **Polar and regional**: ArcticDEM, REMA, national lidar programmes.
-- Global products are about 30 m or 90 m. Each has its own vertical datum (a geoid model),
-  acquisition period, coverage limits and void handling.
+- Global products are about 30 m or 90 m. Each has its own vertical datum, acquisition period,
+  coverage limits and void handling. Heights are above a geoid for most (EGM96 for SRTM, ALOS
+  World 3D, ASTER GDEM and MERIT; EGM2008 for Copernicus DEM and FABDEM) and above the ellipsoid
+  for ArcticDEM and REMA.
 
 ## Preprocessing chain
 
@@ -29,12 +32,17 @@ predictor, as an auxiliary input (terrain correction, topographic phase) and as 
 - The DEM is older than the imagery → mining, landslides, construction, glacier change and
   subsidence are missing.
 - Mixed vertical datums → offsets of decimetres to metres, varying in space.
-- Slope computed on a geographic (degree) grid without accounting for unequal x and y spacing.
-- Resampling to a finer grid creates smooth artefacts, not detail; derivatives depend strongly
-  on resolution, so slope at 10 m and 30 m are different variables.
+- Slope computed on a geographic (degree) grid without accounting for unequal x and y spacing →
+  reproject to a projected CRS first.
+- Copernicus DEM is not posted on one grid: its longitude spacing widens in steps above 50°
+  latitude → mosaicking across latitude bands, or assuming square pixels, resamples silently.
+- Resampling to a finer grid creates smooth artefacts, not detail; derivatives depend strongly on
+  resolution, so slope at 10 m and 30 m are different variables → derive terrain variables at the
+  DEM's native resolution and state it.
 - Stripes, tile seams, flattened water bodies and void fills are visible in derivatives → inspect
   a hillshade.
-- DEM errors propagate into SAR terrain correction, orthorectification and InSAR topographic phase.
+- DEM errors propagate into SAR terrain correction, orthorectification and InSAR topographic phase →
+  use the same, best available DEM in every step and record which.
 - Aspect is circular → encode as sine and cosine when used as a predictor.
 
 ## Quality flags

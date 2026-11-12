@@ -1,7 +1,8 @@
 # Thermal infrared
 
 Emitted radiation at 8–14 µm: land and sea surface temperature, urban heat, evapotranspiration,
-fire, volcanic and geothermal activity.
+volcanic and geothermal activity. Active fire is detected mainly in the mid-wave infrared
+(3.7–4 µm), with the 8–14 µm bands as background.
 
 ## Products and levels
 
@@ -21,23 +22,28 @@ fire, volcanic and geothermal activity.
 3. Apply the product's quality and uncertainty layers.
 4. If retrieving from radiance: calibrate → atmospheric correction → emissivity (from land cover,
    NDVI, or an emissivity database) → invert.
-5. Resample with averaging to the project grid; do not present the delivered grid spacing as the
-   resolution.
+5. Resample to the project grid following rs-stack (average only when going coarser); do not
+   present the delivered grid spacing, or a finer project grid, as the resolution.
 6. For comparison across dates, record overpass time and weather.
 
 ## Pitfalls
 
-- LST is skin temperature, not air temperature → state which is meant; relate them only with a model.
+- LST is skin temperature, not air temperature → state which is meant; relate them only with a
+  model.
 - Overpass time matters: mid-morning Landsat against early-afternoon MODIS Aqua against variable
   ECOSTRESS → compare like with like.
 - Emissivity errors over bare soil, rock and urban materials → kelvin-scale bias.
 - Undetected cirrus and cloud edges → cold outliers.
 - Comparing dates without accounting for weather (wind, antecedent rain, air temperature) →
   apparent "change" is meteorology; normalise or compare spatial anomalies within a scene.
-- Native resolution coarser than optical bands: sharpened products are model output, not measurement.
-- View angle and shadow effects over cities and rough terrain (thermal anisotropy).
-- Landsat 8 thermal band 11 is affected by stray light; band 10 is the one normally used.
-- Gaps in provider LST where auxiliary emissivity data is missing.
+- Native resolution coarser than optical bands: sharpened products are model output, not measurement
+  → validate at the native resolution.
+- View angle and shadow effects over cities and rough terrain (thermal anisotropy) → compare scenes
+  of similar view angle and sun position.
+- Landsat 8 thermal band 11 is affected by stray light; band 10 is the one normally used → prefer
+  band 10 or the provider's surface temperature product.
+- Gaps in provider LST where auxiliary emissivity data is missing → keep them as nodata; do not
+  interpolate across them silently.
 
 ## Quality flags
 

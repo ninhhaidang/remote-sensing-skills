@@ -2,6 +2,7 @@
 stage: plan
 protocol_locked: false
 protocol_sha256: null
+track_sha256: null
 protocol_locked_at: null
 test_opened: false
 test_opened_at: null

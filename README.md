@@ -2,7 +2,7 @@
 
 Bộ skill cho Claude Code để làm dự án nghiên cứu viễn thám từ ý tưởng tới bài viết. Nội dung SKILL.md đọc được ở các agent khác theo chuẩn Agent Skills, nhưng bộ này dùng ba trường frontmatter riêng của Claude Code (`argument-hint`, `disable-model-invocation`, `user-invocable`) và hook của plugin, nên không qua trình kiểm tra của chuẩn và các ràng buộc "chỉ bạn gọi" chỉ có hiệu lực trên Claude Code. Nó dùng cho mọi loại cảm biến và phương pháp, vì phần riêng của từng dự án nằm trong hồ sơ dự án và các gói kiến thức.
 
-## Trạng thái (v0.4.0)
+## Trạng thái (v0.5.0)
 
 | Phần | Trạng thái |
 |---|---|
@@ -207,13 +207,14 @@ Script chạy trong dự án nằm ở thư mục `scripts/` của skill sở h�
 4. **Đầu ra**: `rs-diag`, `rs-map`, `rs-write`. *(xong ở v0.2.0)*
 5. **Soát và học từ bộ skill khác** (v0.3.0): kiểm chứng trích dẫn, ngày rà soát từng gói, eval có `must_not`, phản luận điểm trong protocol, tự phản biện trước khi viết.
 6. **Kỷ luật repo** (v0.4.0): CI, test hợp đồng cấu trúc, test ví dụ trong tài liệu, phiên bản và ngày rà soát từng skill, `CITATION.cff`.
-7. **Dùng thử**: chạy cả luồng trong một dự án thật, sửa theo kết quả, đối chiếu tiếp các gói kiến thức với tài liệu gốc.
+7. **Rà soát toàn bộ** (v0.5.0): sửa lỗi script và guard tìm được khi rà soát, ngưỡng nhiễu tính trên hiệu của hai lần chạy, khóa metric chính cùng protocol, cảnh báo khi `.rs/bin` lệch phiên bản plugin, sửa các gói kiến thức.
+8. **Dùng thử**: chạy cả luồng trong một dự án thật, sửa theo kết quả, đối chiếu tiếp các gói kiến thức với tài liệu gốc.
 
 ## Điều chưa chắc chắn
 
 - Script đã chạy qua test tự động, nhưng chưa skill nào được dùng trong một dự án thật với agent.
 - Chưa kiểm chứng trong Claude Code: trường frontmatter `disable-model-invocation` và `user-invocable` có cho đúng hành vi "chỉ bạn gọi" và "ẩn khỏi danh sách lệnh" không; hook SessionStart có đưa trạng thái vào bối cảnh như mong đợi không; skill chính có tự gọi skill chuyên môn ổn định không.
-- Ngưỡng nhiễu mặc định (2 × độ lệch chuẩn) là quy ước, không phải kiểm định thống kê. Từ v0.4.0 protocol phải ghi "hiệu ứng nhỏ nhất đáng quan tâm" để so với ngưỡng này, nhưng việc so sánh do agent làm, chưa có script.
+- Ngưỡng nhiễu mặc định (2 × độ lệch chuẩn của hiệu giữa hai lần chạy) là quy ước, không phải kiểm định thống kê; với ít hơn 3 lần lặp thì bản thân ngưỡng còn thô và script báo điều đó. Từ v0.4.0 protocol phải ghi "hiệu ứng nhỏ nhất đáng quan tâm" để so với ngưỡng này, nhưng việc so sánh do agent làm, chưa có script.
 - Seed và lần lặp trên cùng một cách chia chỉ đo nhiễu huấn luyện, không đo biến động theo dữ liệu; `rs-exp` ghi rõ giới hạn này.
 - Các gói kiến thức trong `rs-sensor` và `rs-method` viết từ kiến thức chung. Ngày 2026-11-12 đã soát 105 tài liệu tham khảo: 102 khớp CrossRef, 2 có DOI đăng ký ngoài CrossRef, 1 không có DOI. Việc soát chỉ xác nhận tài liệu tồn tại và ghi đúng, không xác nhận nội dung gói khớp với tài liệu.
 - Mới có vài dữ kiện được đối chiếu với trang nhà cung cấp: mốc baseline 04.00 của Sentinel-2 và bộ đã hài hòa, hệ số tỉ lệ Landsat Collection 2 (phản xạ bề mặt và nhiệt độ bề mặt), và thang công suất cho thống kê SAR. Phần còn lại chưa đối chiếu; mục *Review status* cuối mỗi gói ghi rõ.

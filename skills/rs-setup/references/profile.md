@@ -31,6 +31,10 @@ to take longer), and the `track` block:
 | `track.noise` | `{}` | per-metric noise floor, e.g. `{miou: 0.004}`; overrides estimates |
 | `track.summary_every` | 5 | finished runs between journal summaries |
 
+`track.primary_metric`, `track.higher_is_better` and `track.noise` are recorded when the protocol
+is locked. Changing one afterwards makes `rs_check.py` report the protocol as changed until
+`rs_state.py unlock-protocol --reason "..."` and `lock-protocol` are run again.
+
 ## Effects on the workflow
 
 | Profile value | Effect |

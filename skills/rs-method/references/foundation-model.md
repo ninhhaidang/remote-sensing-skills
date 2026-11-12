@@ -38,11 +38,15 @@ check what is current.
   state it.
 - Comparing a large pretrained model with an untuned small baseline → the gain is an artefact of
   effort.
-- Transformer patch size of 16 pixels at 10–30 m erases small objects and thin features.
-- Full fine-tuning with few labels forgets the pretraining; frozen or adapter modes may win.
-- Compute and memory far above the baseline for a difference inside the noise floor.
-- Embedding products delivered by a provider are fixed features: their dates, sensors and
-  resolution decide what they can represent.
+- Transformer patch size of 16 pixels at 10–30 m erases small objects and thin features → compare
+  with a convolutional baseline on small-object classes before adopting it.
+- Full fine-tuning with few labels forgets the pretraining; frozen or adapter modes may win → run
+  frozen, adapter and full fine-tuning as separate runs.
+- Compute and memory far above the baseline for a difference inside the noise floor → report compute
+  next to the metric, and keep the cheaper model when the verdict is `within-noise`.
+- Embedding products delivered by a provider are fixed features: their dates, sensors and resolution
+  decide what they can represent → check them against the study period and target scale before using
+  them as inputs.
 
 ## Evaluation specifics
 

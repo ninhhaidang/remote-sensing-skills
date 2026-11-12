@@ -38,11 +38,13 @@ LandTrendr); sequence networks (temporal convolution, recurrent, attention).
 - Splitting observations or sub-sequences of one pixel across training and validation → leakage;
   split by location.
 - Gap filling or smoothing with observations from after the date of interest, in a method
-  claimed to work in near-real time.
+  claimed to work in near-real time → restrict every step to observations available at that date.
 - Mixing sensors without harmonisation, or a processing-version change inside the series → steps
   read as change.
-- Day-of-year features across hemispheres, latitudes or elevations without alignment.
-- Strong smoothing hides abrupt events; break detectors miss gradual change.
+- Day-of-year features across hemispheres, latitudes or elevations without alignment → align by
+  phenology or growing-degree days, or model the shift.
+- Strong smoothing hides abrupt events; break detectors miss gradual change → choose the method for
+  the kind of change claimed, and test on both kinds.
 
 ## Evaluation specifics
 

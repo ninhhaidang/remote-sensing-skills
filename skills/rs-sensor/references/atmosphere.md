@@ -9,7 +9,8 @@ CH4, CO2, ozone, formaldehyde, aerosol optical depth. Used for air quality and e
   (longer record, coarser), geostationary sounders over Asia, North America and Europe (hourly).
 - **Aerosol optical depth (AOD)** from imagers: MODIS and VIIRS (several algorithms, 1–10 km),
   geostationary imagers.
-- **Greenhouse gases**: OCO-2/3 and GOSAT column CO2 and CH4 (sparse soundings).
+- **Greenhouse gases**: OCO-2/3 column CO2; GOSAT and GOSAT-2 column CO2 and CH4 (sparse
+  soundings); TROPOMI column CH4 (imaging).
 - **Infrared sounders** (IASI, AIRS, CrIS): profiles and columns, day and night.
 - Level 2: per-sounding columns on the swath, with quality value, averaging kernel and a priori.
   Level 3: gridded averages.
@@ -30,13 +31,23 @@ CH4, CO2, ozone, formaldehyde, aerosol optical depth. Used for air quality and e
   quantity is analysed.
 - Clear-sky sampling: cloudy and snow-covered scenes are filtered out → seasonal and regional
   sampling bias; winter and monsoon months may be nearly empty.
-- One overpass time (early afternoon for polar orbiters) does not represent the daily mean.
+- One overpass time does not represent the daily mean, and overpass times differ between
+  missions: early afternoon for TROPOMI, OMI, Aqua and OCO-2, mid-morning for IASI and GOME-2
+  on MetOp → do not merge morning and afternoon records of a gas with a daily cycle (NO2).
+- Units differ between products: TROPOMI columns are in mol/m², OMI and much of the literature
+  in molecules/cm² (1 mol/m² = 6.022 × 10¹⁹ molecules/cm²); total, tropospheric and
+  stratospheric columns are separate variables → convert before comparing, and name the column type.
+- Small negative columns are valid noise around zero → removing them biases averages high over
+  clean regions.
 - Retrievals depend on a priori profiles, surface albedo and cloud assumptions → biases over
   bright surfaces, snow, coasts and high aerosol loads.
 - Processor upgrades change values → reprocessed, consistent records for trends, or a break check.
-- Pixel size varies across the swath and changed during some missions.
-- Averaging level-3 products without sounding counts over-weights sparse periods.
-- Wind moves plumes: a column over a source reflects emissions and meteorology together.
+- Pixel size varies across the swath and changed during some missions → weight by pixel area when
+  gridding and check for a step at the change date.
+- Averaging level-3 products without sounding counts over-weights sparse periods → weight by the
+  number of valid soundings.
+- Wind moves plumes: a column over a source reflects emissions and meteorology together → use wind
+  data (rotation, divergence or a transport model) before attributing it to the source.
 
 ## Quality flags
 

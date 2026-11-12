@@ -180,6 +180,39 @@ class RunTest(unittest.TestCase):
         self.assertEqual(cfg["train"]["lr"], 0.01)
         self.assertEqual(self.p.state()["stage"], "exp")
 
+    def test_regressions(self):
+        b, d = self.p.bin, self.p.dir
+        # a sweep with one bad value creates nothing
+        r = b("rs_run.py", "sweep", "--slug", "lr", "--parent", "0", "--param", "train.lr",
+              "--values", "1e-4,0.001,1e-2", "--code", "H1", check=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(len(rslib.run_dirs(d)), 1)
+        # floats are written so that PyYAML also reads a number ('3e-4' is a string there)
+        b("rs_run.py", "new", "--slug", "lr", "--parent", "0", "--change", "train.lr=3e-4", "--code", "H1")
+        self.assertIn("lr: 0.0003", (rslib.resolve_run(d, 1) / "config.yaml").read_text())
+        self.assertEqual(rslib.yaml_float(1e-5), "1.0e-05")
+        # a half-written metrics.json does not leave the run stuck in 'running'
+        b("rs_run.py", "start", "1")
+        (rslib.resolve_run(d, 1) / "metrics.json").write_text('{"split": "val", "metrics": {"miou": 0.7')
+        r = b("rs_run.py", "finish", "1", "--status", "done", check=False)
+        self.assertIn("not valid JSON", r.stderr)
+        b("rs_run.py", "finish", "1", "--status", "failed")
+        self.assertEqual(rslib.load_run(d, rslib.resolve_run(d, 1))["status"], "failed")
+        # the metric that decides verdicts is locked together with the protocol
+        cfgp = d / ".rs" / "config.yaml"
+        text, _ = rslib.set_yaml_value(cfgp.read_text(), "track.higher_is_better", "false")
+        cfgp.write_text(text)
+        r = b("rs_check.py", "exp", check=False)
+        self.assertIn("changed after the protocol was locked", r.stdout)
+        b("rs_state.py", "unlock-protocol", "--reason", "metric direction was wrong from the start")
+        b("rs_state.py", "lock-protocol")
+        b("rs_check.py", "exp")
+        # a band table outside the Plan section defines no codes
+        self.assertEqual(rslib.protocol_codes(d), ["B1", "H1", "H2", "A1"])
+        (d / "docs" / "protocol.md").write_text(
+            "## Data\n| B8 | NIR |\n## 6. Plan\n| B1 | base |\n## Compute\n- A9: x\n")
+        self.assertEqual(rslib.protocol_codes(d), ["B1"])
+
     def test_ledger_noise_and_verdicts(self):
         b = self.p.bin
         b("rs_run.py", "new", "--slug", "sar", "--parent", "0", "--change", "data.use_sar=true", "--code", "H2")
@@ -194,10 +227,13 @@ class RunTest(unittest.TestCase):
         self.p.train(3)
         rows = {r["id"]: r for r in self.p.rows()}
         self.assertEqual(rows["001"]["noise_source"], "repeats")
+        self.assertIn("add repeats of the baseline to reach 3", b("rs_status.py").stdout)
+        b("rs_state.py", "unlock-protocol", "--reason", "test: set the noise floor by hand")
         # config noise wins
         cfgp = self.p.dir / ".rs" / "config.yaml"
         text, _ = rslib.set_yaml_value(cfgp.read_text(), "track.noise", "{miou: 0.05}")
         cfgp.write_text(text)
+        b("rs_state.py", "lock-protocol")
         b("rs_ledger.py", "report")
         rows = {r["id"]: r for r in self.p.rows()}
         self.assertEqual(rows["001"]["verdict"], "within-noise")
@@ -356,6 +392,15 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.guard("Bash", command="cp /tmp/a.tif data/raw/b.tif"), 0)
         self.assertEqual(self.guard("Bash", command="python .rs/bin/rs_journal.py add --kind note --text 'a > journal/x'"), 0)
         self.assertEqual(self.guard("Bash", command="python scripts/run.py 2>&1 | tee experiments/000-x/log.txt"), 0)
+        # adding into the folder is allowed; overwriting, folder removal, cd and .rs/bin are not
+        self.assertEqual(self.guard("Bash", command="cp /tmp/a.tif data/raw/"), 0)
+        self.assertEqual(self.guard("Bash", command="cp /tmp/s1.tif data/raw/"), 2)
+        self.assertEqual(self.guard("Bash", command="curl -o data/raw/s1.tif http://example.org/x"), 2)
+        self.assertEqual(self.guard("Bash", command="rm -rf data"), 2)
+        self.assertEqual(self.guard("Bash", command="rm -rf experiments"), 2)
+        self.assertEqual(self.guard("Bash", command="cd journal && rm INDEX.md"), 2)
+        self.assertEqual(self.guard("Bash", command="rm .rs/bin/rslib.py"), 2)
+        self.assertEqual(self.guard("Bash", command="rm -rf data/proc/tmp"), 0)
 
     def test_outside_project_and_session_start(self):
         payload = {"tool_name": "Edit", "tool_input": {"file_path": "/tmp/journal/x.md"}, "cwd": "/tmp"}
@@ -365,6 +410,11 @@ class GuardTest(unittest.TestCase):
                            capture_output=True, text=True)
         self.assertIn("project detected", r.stdout)
         self.assertIn("[recorded]", r.stdout)
+        self.assertNotIn("refresh it", r.stdout)
+        (self.p.dir / ".rs" / "bin" / "VERSION").write_text("remote-sensing-skills 0.0.1\n")
+        r = subprocess.run([sys.executable, str(SESSION)], input=json.dumps({"cwd": str(self.p.dir)}),
+                           capture_output=True, text=True)
+        self.assertIn("--refresh-bin", r.stdout)
         r = subprocess.run([sys.executable, str(SESSION)], input=json.dumps({"cwd": tempfile.gettempdir()}),
                            capture_output=True, text=True)
         self.assertEqual(r.stdout.strip(), "")

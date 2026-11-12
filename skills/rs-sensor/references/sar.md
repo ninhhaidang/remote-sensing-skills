@@ -22,8 +22,10 @@ Intensity from GRD:
 2. Remove thermal noise, then border noise.
 3. Radiometric calibration (to beta0 when terrain flattening follows).
 4. Terrain flattening to gamma0 in sloping terrain.
-5. Range-Doppler terrain correction with a DEM, onto the project grid.
-6. Speckle filtering only if the method needs it; prefer multi-temporal filters for series.
+5. Speckle filtering only if the method needs it, before geocoding: resampling correlates
+   neighbouring pixels and changes the statistics that adaptive filters assume. For series,
+   prefer a multi-temporal filter on the co-registered stack (which may already be geocoded).
+6. Range-Doppler terrain correction with a DEM, onto the project grid.
 7. Convert to dB last, and only for display or as model input.
 
 Polarimetry from SLC: calibrate → covariance or coherency matrix → speckle filter →
@@ -44,7 +46,12 @@ decomposition → geocode.
 - Cross-pol (VH) close to the noise floor over water and smooth surfaces → values are noise.
 - Environmental confounders: wind on water, rain cells, wet snow, frozen soil, dew, soil moisture
   after rain → check weather for dates that look odd.
-- Double bounce in flooded vegetation and urban areas raises backscatter where open water lowers it.
+- Double bounce in flooded vegetation and urban areas raises backscatter where open water lowers it
+  → a single low-backscatter threshold misses them; treat them as separate classes.
+- The constellation changed: Sentinel-1B failed in December 2021 and Sentinel-1C was launched
+  only in December 2024, so in many regions the revisit went from 6 to 12 days, or one pass
+  direction disappeared, for the years in between → check the acquisition density of a series
+  before reading a change in it.
 
 ## Quality flags
 

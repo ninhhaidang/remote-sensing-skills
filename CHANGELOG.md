@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.5.0 — 2026-11-12
+
+Whole-repository review: script and guard fixes, a stricter noise floor, pack corrections.
+Projects created with an earlier version: run `rs_init.py --root . --refresh-bin`.
+
+- **Noise floor redefined** as 2 × the standard deviation of the difference between two runs:
+  2 × √2 × pooled std for repeats, 2 × √(s_a²/n_a + s_b²/n_b) for seeds. The repeat-based floor
+  is 1.41 times larger than before, so some earlier `better`/`worse` verdicts become
+  `within-noise`. `REPORT.md` and `rs_status.py` say how many repeats the floor rests on and
+  ask for at least three; rs-exp and rs-plan now agree on that number.
+- **Metric locked with the protocol**: `lock-protocol` records `track.primary_metric`,
+  `higher_is_better` and `noise`; changing them afterwards blocks `rs_check.py` until an
+  `unlock-protocol --reason` and a new lock. Projects locked before 0.5.0 are not checked
+  until they are locked again.
+- `rs_run.py`: a half-written `metrics.json` no longer leaves a run stuck in `running`; a sweep
+  is checked as a whole before any run is created; floats are written so that PyYAML also reads
+  a number (`3e-4` → `0.0003`); parent ids are correct beyond run 999.
+- Plan codes are read only from the protocol's "Plan" section when it has one, so a band table
+  (`| B8 | NIR |`) no longer defines codes.
+- Guard: copying or moving a new file into `data/raw/` is allowed; removing `data/`,
+  `experiments/`, a run folder or `.rs/` is blocked; `cd` is followed; `.rs/bin/` can no longer
+  be overwritten from the shell; `curl -o` / `wget -O` onto a protected file is blocked.
+- The session-start hook says when `.rs/bin` was copied from another plugin version.
+- Sensor packs: Sentinel-2 offset decided by processing baseline, not sensing date (reprocessed
+  archive scenes carry it too); GRD speckle filtering before terrain correction; Sentinel-1B
+  gap; OCO-2/3 measure CO2 only; overpass times, units and negative columns for trace gases;
+  SMAP/SMOS morning pass directions; MERIT, vertical datums and Copernicus DEM grid; fire is
+  mid-wave infrared; nodata before scaling and band numbering across sensors.
+- Method packs and knowledge skills: augmentation by flips and rotations scoped to inputs
+  without a direction; offsets, integer wrap-around and the MNDWI/NDSI identity for indices;
+  PSNR/SSIM/ERGAS conventions and masked scoring for gap filling; GNSS referencing and sign
+  convention for InSAR; AP protocol for detection; resampling of labels and masks when going
+  coarser, cubic on linear power, pixel registration (rs-stack); tile overlap and border weight
+  (rs-map); boundary exclusion limited to training data and the two valid ways to obtain an
+  accuracy sample (rs-ref).
+- These pack statements come from the review and general knowledge; only the Sentinel-2
+  reprocessing, the GRD filter order and the SMAP/SMOS pass times were looked up, and none was
+  checked against a primary provider document.
+
 ## 0.4.0 — 2026-11-12
 
 Repository discipline, after reading k-dense-ai/scientific-agent-skills.

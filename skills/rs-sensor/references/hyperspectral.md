@@ -35,8 +35,10 @@ chemistry, water quality, spectral unmixing.
 - Mixed pixels at 30 m → hard labels are wrong for many pixels; consider unmixing or fractions.
 - Airborne mosaics: brightness gradients across flight lines from view geometry → normalise or
   keep lines separate in the split.
-- Per-scene normalisation removes absolute reflectance and blocks transfer between scenes.
-- Residual atmospheric features look like absorption features of materials.
+- Per-scene normalisation removes absolute reflectance and blocks transfer between scenes →
+  normalise with fixed statistics, or state that the model is scene-specific.
+- Residual atmospheric features look like absorption features of materials → exclude or flag the
+  water-vapour and oxygen bands before spectral matching.
 
 ## Quality flags
 

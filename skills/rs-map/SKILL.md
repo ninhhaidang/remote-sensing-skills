@@ -3,7 +3,7 @@ name: rs-map
 description: Knowledge on producing large-area map products from a finished run — tiling with overlap, inference over tiles, seam handling, mosaicking, output formats (Cloud Optimized GeoTIFF), nodata, and the provenance sidecar naming the run that made the product. Use when predicting over a full area, exporting a map, or writing anything to products/.
 user-invocable: false
 metadata:
-  version: "1.0"
+  version: "1.1"
   last-reviewed: "2026-11-12"
 ---
 
@@ -26,10 +26,12 @@ normalisation statistics.
 - Tile the area on the common grid (rs-stack). Tile size is what memory allows; larger is better
   for context.
 - **Overlap** tiles by at least the model's receptive field, or a quarter to half a tile when it
-  is unknown. Predictions near tile edges lack context.
+  is unknown or larger than the tile (transformers, deep encoders). Predictions near tile edges
+  lack context.
 - **Merge** either by keeping only the central part of each tile, or by blending overlapping
-  probabilities with a window that falls to zero at the edges. Merge probabilities or logits, then
-  take the class; merging class labels leaves seams.
+  probabilities with a window that falls to zero at the edges (pad the area by the overlap, or
+  the outer border of the mosaic gets no weight). Merge probabilities or logits, then take the
+  class; merging class labels leaves seams.
 - Detection: run with overlap, map boxes to global coordinates, then apply non-maximum
   suppression across tile borders.
 - Skip tiles that are entirely nodata; carry the nodata mask to the output.

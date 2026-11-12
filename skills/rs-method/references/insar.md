@@ -15,7 +15,8 @@ Usually `task: deformation` and `has_learning: false`.
 ## Baselines
 
 - Public processed products for the area, when they exist, as a cross-check.
-- A simple stack (average) of short-baseline unwrapped interferograms.
+- A simple stack (average) of unwrapped interferograms with small perpendicular baselines,
+  spanning a range of time intervals (short intervals alone are prone to the phase bias below).
 - The time-series result without atmospheric correction, to show what the correction does.
 
 ## Processing chain
@@ -48,12 +49,17 @@ tracks for vertical and east–west components.
   interpolate across them silently.
 - Networks made only of short-interval multilooked interferograms can carry a systematic phase
   bias that accumulates into false velocity → include longer intervals or use a bias-aware method.
-- DEM errors appear as phase proportional to perpendicular baseline.
-- Deformation faster than the phase gradient limit between acquisitions aliases.
+- DEM errors appear as phase proportional to perpendicular baseline → estimate and
+  remove the DEM error term, or keep baselines small.
+- Deformation faster than the phase gradient limit between acquisitions aliases → use shorter
+  intervals or a longer wavelength, or offset tracking for fast motion.
 
 ## Evaluation specifics
 
-- GNSS displacement projected into the line of sight: RMSE of velocity and of time series.
+- GNSS displacement projected into the line of sight: RMSE of velocity and of time series. Refer
+  GNSS to the same reference point and reference date as the InSAR result first; otherwise plate
+  motion and the frame difference dominate the error. State the sign convention (positive
+  towards or away from the satellite): it differs between packages.
 - Agreement between overlapping tracks and between ascending and descending results.
 - Noise level over areas known to be stable; residuals and closure statistics.
 - Report the reference point, the number of interferograms and the coherent fraction of the area.

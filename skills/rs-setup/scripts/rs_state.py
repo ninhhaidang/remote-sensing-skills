@@ -63,13 +63,16 @@ def cmd_lock(root, a):
         raise rslib.RSError("docs/protocol.md has no plan codes (H1, B1, A1, ...)")
     state = rslib.load_state(root)
     digest = rslib.sha256_file(p)
-    if state.get("protocol_locked") and state.get("protocol_sha256") == digest:
+    track = rslib.track_digest(root)
+    if state.get("protocol_locked") and state.get("protocol_sha256") == digest and \
+            state.get("track_sha256") in (None, track):
         print("protocol already locked and unchanged")
         return 0
     if state.get("protocol_locked"):
-        raise rslib.RSError("protocol is locked but the file changed. Run unlock-protocol --reason "
-                            "first so the change is recorded, then lock again")
-    upd = dict(protocol_locked=True, protocol_sha256=digest, protocol_locked_at=rslib.now_iso())
+        raise rslib.RSError("protocol is locked but the file or the track settings changed. Run "
+                            "unlock-protocol --reason first so the change is recorded, then lock again")
+    upd = dict(protocol_locked=True, protocol_sha256=digest, track_sha256=track,
+               protocol_locked_at=rslib.now_iso())
     stage = state.get("stage", "setup")
     if rslib.STAGES.index(stage) < rslib.STAGES.index("data"):
         upd["stage"] = "data"
@@ -109,7 +112,7 @@ def cmd_open_test(root, a):
         print_findings(F)
         return 1
     d = rslib.resolve_run(root, a.run)
-    rid = d.name[:3]
+    rid = "%03d" % rslib.run_num(d.name)
     rslib.update_state(root, test_opened=True, test_opened_at=rslib.now_iso(),
                        test_opened_run=d.name, test_approved_by=who)
     rslib.append_journal(root, "test", "Test set opened for run %s, approved by %s. "

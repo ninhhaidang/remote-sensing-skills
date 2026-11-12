@@ -9,10 +9,11 @@ The run directories are the source of truth; ledger.csv, REPORT.md and
 experiments/figures/ are derived and can be deleted and rebuilt at any time.
 
 Comparison rule: each run is compared with its parent on the primary metric.
-The noise floor comes from, in order:
-  1. track.noise.<metric> in .rs/config.yaml          (source "config")
-  2. 2 × pooled std of repeat groups (parent + repeats) (source "repeats")
-  3. 2 × the larger seed std of the two runs           (source "seeds")
+The noise floor is 2 × the standard deviation of the difference between two
+runs that differ only by chance. It comes from, in order:
+  1. track.noise.<metric> in .rs/config.yaml                    (source "config")
+  2. 2 × sqrt(2) × pooled std of repeat groups (parent + repeats) (source "repeats")
+  3. 2 × sqrt(sa²/na + sb²/nb) from the seed stds of the two runs (source "seeds")
 Verdicts: better | worse | within-noise | no-noise-estimate | no-parent | n/a.
 """
 import argparse
@@ -44,14 +45,15 @@ def _meta(root):
 
 
 def repeat_noise(runs):
-    """2 × pooled std per metric over groups {parent + its repeat runs}."""
+    """Per metric: (noise floor, number of repeat runs behind it). The floor is 2 × the std
+    of a difference of two runs = 2 × sqrt(2) × pooled std over groups {parent + its repeats}."""
     by_id = {r["id"]: r for r in runs}
     groups = {}
     for r in runs:
         info = r["run"]
         if info.get("kind") == "repeat" and r["status"] == "done" and info.get("parent") in by_id:
             groups.setdefault(info["parent"], [by_id[info["parent"]]]).append(r)
-    out = {}
+    out, count = {}, {}
     metrics = set()
     for g in groups.values():
         for r in g:
@@ -65,8 +67,9 @@ def repeat_noise(runs):
                 num += sum((v - mu) ** 2 for v in vals)
                 den += len(vals) - 1
         if den > 0:
-            out[m] = 2 * math.sqrt(num / den)
-    return out
+            out[m] = 2 * math.sqrt(2 * num / den)
+            count[m] = int(den)
+    return out, count
 
 
 def noise_for(metric, a, b, meta, rep):
@@ -77,7 +80,7 @@ def noise_for(metric, a, b, meta, rep):
     sa = a["val"].get(metric, {}).get("std") if a else None
     sb = b["val"].get(metric, {}).get("std") if b else None
     if sa is not None and sb is not None:
-        return 2 * max(sa, sb), "seeds"
+        return 2 * math.sqrt(sa ** 2 / a["val"][metric]["n"] + sb ** 2 / b["val"][metric]["n"]), "seeds"
     return None, None
 
 
@@ -105,7 +108,7 @@ def build(root, quiet=False, write=True):
     meta = _meta(root)
     runs = rslib.load_runs(root)
     by_id = {r["id"]: r for r in runs}
-    rep = repeat_noise(runs)
+    rep, meta["repeat_count"] = repeat_noise(runs)
     meta["repeat_noise"] = rep
     pm = meta["primary"]
     metric_names = []
@@ -287,7 +290,10 @@ def report(root):
     if meta["noise_cfg"].get(pm) is not None:
         L.append("Noise floor for %s: %s (config)." % (pm, _f(meta["noise_cfg"][pm])))
     elif pm in meta["repeat_noise"]:
-        L.append("Noise floor for %s: %s (2 × pooled std of repeat runs)." % (pm, _f(meta["repeat_noise"][pm])))
+        n = meta["repeat_count"][pm]
+        L.append("Noise floor for %s: %s (2 × std of a difference between two runs, from %d repeat "
+                 "run(s))%s." % (pm, _f(meta["repeat_noise"][pm]), n,
+                                "" if n >= 3 else "; fewer than 3 repeats, so the floor itself is rough"))
     else:
         L.append("Noise floor for %s: not configured and no repeat runs; estimated per comparison from "
                  "seeds when available, otherwise verdict is `no-noise-estimate`." % pm)

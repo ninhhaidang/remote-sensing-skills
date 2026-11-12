@@ -4,7 +4,7 @@ description: Write and lock the research protocol docs/protocol.md — questions
 disable-model-invocation: true
 argument-hint: "[amend]"
 metadata:
-  version: "1.0"
+  version: "1.1"
   last-reviewed: "2026-11-12"
 ---
 
@@ -51,13 +51,16 @@ is locked. All commands are `python .rs/bin/<script>` from the project root.
 5. **Write the plan codes.** One item per line, the line starting with the code:
    `- **B1**: ...`, `- **H1**: ...`, `- **A1**: ...`. B = baseline (a root run), H = a hypothesis
    tested by one changed parameter or one sweep, A = ablation of the full model. A code inside a
-   sentence does not count (so band "B8" is safe). Keep the plan small: every code is a promise to
+   sentence does not count (so band "B8" is safe), and only the section under the "Plan" heading
+   is read, so a band table elsewhere in the protocol is safe too. Keep the plan small: every code is a promise to
    run and report it, including when the result is negative. A few strong baselines beat many
    weak ones. Every anti-claim needs a code that tests it (usually an A or a matched B). For each
    code say where it will be reported: main text, appendix, or cut it now.
 
 6. **Set the metric** in `.rs/config.yaml`: `track.primary_metric` (the exact key the evaluate
-   step writes to `metrics.json`) and `track.higher_is_better`.
+   step writes to `metrics.json`) and `track.higher_is_better`. Locking records these and
+   `track.noise` together with the protocol: changing any of them later blocks `rs_check.py`
+   until the protocol is unlocked with a reason and locked again.
 
 7. **Lock.** Show the user the whole protocol and ask for approval. Then
    `rs_state.py lock-protocol` (stage becomes `data`) and `rs_check.py data` must print `READY`.
@@ -80,7 +83,7 @@ the question if the noise floor is below the smallest effect that matters.
 - Do not shrink the smallest effect that matters after seeing results, and do not set
   `track.noise` by hand to make a difference count.
 
-The factor of two in the noise floor is a convention, not a significance test (rs-track). Seeds
+The noise floor is a convention, not a significance test (rs-track). Seeds
 and repeats on one split measure training randomness only; see rs-exp, *What repeats do not show*.
 
 ## Amending a locked protocol
