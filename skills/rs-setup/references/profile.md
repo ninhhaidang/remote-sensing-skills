@@ -44,5 +44,6 @@ to take longer), and the `track` block:
 | `temporal: bi` or `series` | co-registration and a common grid are required before stacking (rs-stack) |
 | `sensors` / `methods` | which knowledge packs `rs-sensor` / `rs-method` load |
 
-Planned skills (rs-data, rs-stack, rs-valid, rs-map) will add their own checks; the rows above that
-name them describe the intended behaviour.
+`rs_check.py` enforces the file-level rows (split file, official split, products, accuracy
+report). The others are followed by the skills named (rs-data, rs-stack, rs-valid, rs-map) and are
+not checked by a script.

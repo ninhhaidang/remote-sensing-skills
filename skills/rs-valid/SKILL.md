@@ -1,20 +1,78 @@
 ---
 name: rs-valid
-description: PLANNED (not implemented yet). Knowledge on validation in remote sensing: independent calibration/validation splits, spatial and temporal autocorrelation, metrics, and map accuracy assessment with area estimation.
+description: Knowledge on validation in remote sensing — keeping calibration, validation and test data independent under spatial and temporal autocorrelation, choosing metrics per task, and map accuracy assessment with area estimation (rs_accuracy.py). Use when designing a split, choosing or reporting metrics, opening the test set, or assessing the accuracy of a map product.
 user-invocable: false
 ---
 
-# rs-valid
+# rs-valid: independent validation, metrics, map accuracy
 
-**Status: planned — not written yet (v0.1.0).** This file fixes the skill's scope and the contracts the core skills already rely on. Until it is written, do the work with the user directly, produce the files listed under *Contract*, and say that this skill is not implemented yet.
+Three separate questions; do not let one answer stand in for another.
 
-## Scope
+| Question | Data | Where |
+|---|---|---|
+| Which configuration is better? | validation split | every run's `metrics.json` |
+| How good is the final model on unseen data? | test split, once | `test_metrics.json` of one run |
+| How accurate is the map, and what are the areas? | probability sample of the mapped region | `docs/accuracy.md` |
 
-- Split design that keeps validation independent of calibration (spatial/temporal blocks).
-- Metric choice per task; confidence intervals.
-- Map accuracy assessment and area estimation for application and data-product goals.
+## Split design
 
-## Contract
+Nearby pixels are correlated, so a random pixel or patch split puts near-copies of training data in
+validation and inflates every number. The same holds in time for a series.
 
-- `docs/accuracy.md` holds the map accuracy assessment when `goal` is application or data-product (checked by `rs_check.py write`).
-- The test set is opened once with `rs_state.py open-test`; `rs_check.py` flags test metrics elsewhere as leakage.
+1. **Pick the unit**: spatial block, scene, tile, site, field polygon, or year. All samples of a
+   unit go to one part.
+2. **Size the blocks** larger than the autocorrelation range of the target and at least as large
+   as the model's receptive field or patch. When unsure, use whole scenes or administrative units.
+3. **Leave a buffer** between train and validation blocks when patches or context windows could
+   overlap a boundary.
+4. **Stratify the units** so each part contains every class and the range of conditions
+   (land cover, terrain, season). Check class counts per part and put them in the data card.
+5. **Match the claim.** "Works in other regions" needs a held-out region; "works in other years"
+   needs a held-out year. A random split supports neither claim.
+6. **Fit nothing on validation or test**: normalisation statistics, class weights, thresholds,
+   feature selection and early stopping all use training data (early stopping and model selection
+   may use validation, never test).
+7. `data_mode: public-benchmark`: keep the official split; if it is a random split, say so as a
+   limitation rather than changing it.
+
+With little data, use blocked (grouped) cross-validation: the folds are groups of units, and
+`metrics.json` reports the mean over folds.
+
+## Metrics
+
+Choose one primary metric in the protocol; report the rest as secondary.
+
+| Task | Usual primary | Also report | Avoid as the only number |
+|---|---|---|---|
+| classification, segmentation | mIoU or macro-F1 | per-class IoU/F1, precision and recall, confusion matrix | overall accuracy when classes are imbalanced; kappa |
+| change | F1 or IoU of the change class | precision and recall separately | overall accuracy |
+| detection | mAP at a stated IoU | precision, recall, count error | accuracy |
+| regression, retrieval | RMSE | bias, MAE, R², ubRMSE; residuals against conditions | R² alone |
+| deformation | RMSE against GNSS in line of sight | bias, consistency between tracks | visual agreement |
+| restoration | PSNR or SAM | SSIM, ERGAS, downstream-task score | visual quality |
+
+- Micro and macro averages differ a lot under imbalance; name which one is used.
+- Compute metrics over the whole validation set (one confusion matrix), not as a mean of
+  per-patch scores, unless the protocol says otherwise.
+- Exclude nodata and unlabelled pixels explicitly; say how.
+- Uncertainty for run comparisons is the noise floor from repeats or seeds (rs-track).
+
+## Test set
+
+Opened once, for the final configuration, by the user:
+`python .rs/bin/rs_state.py open-test --run NNN --approved-by NAME`, then one evaluation writing
+`test_metrics.json`. Choosing between runs after seeing test numbers turns the test set into a
+validation set; `rs_check.py` flags test metrics found anywhere else as leakage.
+
+## Map accuracy and area
+
+Required when `goal` is `application` or `data-product`; the result is `docs/accuracy.md`.
+Model validation metrics are not map accuracy: the map covers areas and conditions the split never
+sampled. Follow [references/map-accuracy.md](references/map-accuracy.md) and compute the numbers with
+
+```
+python .rs/bin/rs_accuracy.py data/ref/accuracy_samples.csv --unit ha
+```
+
+Paste its tables into `docs/accuracy.md` unchanged, under a description of the sampling and
+response design.

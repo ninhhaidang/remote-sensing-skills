@@ -2,23 +2,29 @@
 
 Bộ skill cho Claude Code (và các agent theo chuẩn Agent Skills) để làm dự án nghiên cứu viễn thám từ ý tưởng tới bài viết. Nó dùng cho mọi loại cảm biến và phương pháp, vì phần riêng của từng dự án nằm trong hồ sơ dự án và các gói kiến thức.
 
-## Trạng thái (v0.1.0)
+## Trạng thái (v0.2.0)
 
 | Phần | Trạng thái |
 |---|---|
 | Khung plugin, hook | Đã viết: `.claude-plugin/`, `hooks/hooks.json` (in trạng thái đầu phiên, chặn sửa file được bảo vệ) |
-| Lõi: `rs-setup`, `rs-exp`, `rs-track`, `rs-log`, `rs-ask` | Đã viết, có script và 20 bài test tự động |
-| `rs-research`, `rs-plan`, `rs-data`, `rs-write` | Mới có phạm vi và hợp đồng file (`rs-plan` có mẫu protocol tạm) |
-| `rs-sensor`, `rs-method`, `rs-ref`, `rs-stack`, `rs-valid`, `rs-map`, `rs-diag` | Mới có phạm vi và hợp đồng file, chưa có gói kiến thức |
+| Lõi: `rs-setup`, `rs-exp`, `rs-track`, `rs-log`, `rs-ask` | Đã viết, có script và test tự động |
+| `rs-research`, `rs-plan`, `rs-data`, `rs-write` | Đã viết quy trình và mẫu file; không có script riêng |
+| `rs-valid` | Đã viết, có script `rs_accuracy.py` (độ chính xác bản đồ, ước lượng diện tích) và test |
+| `rs-ref`, `rs-stack`, `rs-map`, `rs-diag` | Đã viết kiến thức và danh sách kiểm tra; không có script |
+| `rs-sensor`, `rs-method` | Đã viết 10 gói cảm biến và 10 gói phương pháp, viết từ kiến thức chung, chưa đối chiếu tài liệu gốc |
+
+Cả bộ có 21 bài test tự động cho script. Chưa skill nào được chạy thử với agent trong một dự án thật.
 
 Nội dung SKILL.md viết bằng tiếng Anh. Script chỉ cần thư viện chuẩn Python 3.8+ (dùng PyYAML nếu có, matplotlib để vẽ biểu đồ).
 
 ## Cài đặt
 
 ```
-/plugin marketplace add <đường dẫn hoặc repo git của thư mục này>
+/plugin marketplace add ninhhaidang/remote-sensing-skills
 /plugin install remote-sensing-skills@remote-sensing-skills
 ```
+
+Mã nguồn: <https://github.com/ninhhaidang/remote-sensing-skills>. Nếu dùng bản sao trên máy, thay tên repo bằng đường dẫn tới thư mục.
 
 Sau đó trong thư mục dự án: `/rs-setup`. Chạy test của bộ skill: `python -m unittest discover -s tests`.
 
@@ -120,11 +126,12 @@ my-project/
 ├── .rs/
 │   ├── config.yaml           # hồ sơ dự án
 │   ├── state.yaml            # giai đoạn, protocol đã khóa, tập test đã mở chưa
-│   └── bin/                  # rs_check, rs_state, rs_run, rs_ledger, rs_journal, rs_status, rs_query
+│   └── bin/                  # rs_check, rs_state, rs_run, rs_ledger, rs_journal, rs_status, rs_query, rs_accuracy
 ├── docs/
 │   ├── research/             # ý tưởng, tài liệu, phương án
 │   ├── protocol.md           # câu hỏi, metric, kế hoạch có mã (H1, B1, A1)
-│   └── data-card.md
+│   ├── data-card.md
+│   └── accuracy.md           # đánh giá độ chính xác bản đồ (khi goal là application hoặc data-product)
 ├── configs/                  # data/ · method/ · exp/ (mọi tham số nằm ở đây)
 ├── src/rsproj/               # data/ · methods/ · validation/ · viz/
 ├── scripts/                  # preprocess, run, evaluate, predict
@@ -140,7 +147,7 @@ my-project/
 │   ├── REPORT.md             # bảng và biểu đồ theo tham số
 │   ├── figures/
 │   └── 007-tên/              # config.yaml, run.json, metrics.json, log.txt, eval/
-├── products/                 # bản đồ và sản phẩm đầu ra
+├── products/                 # bản đồ và sản phẩm đầu ra, mỗi file kèm <tên>.meta.json
 ├── journal/
 │   ├── INDEX.md              # câu hỏi mở, quyết định, ngõ cụt, bài học (tạo tự động)
 │   └── 2026-11-12.md
@@ -184,8 +191,8 @@ remote-sensing-skills/
 │   ├── rs-sensor/    rs-method/ rs-ref/   rs-stack/
 │   └── rs-valid/     rs-map/    rs-track/ rs-diag/
 │       └── mỗi skill: SKILL.md · references/ · scripts/ · assets/
-├── evals/                    # câu lệnh thử cho từng skill
-├── tests/                    # test_core.py, fixtures/
+├── evals/                    # câu lệnh thử: core.json (lõi), workflow.json (các skill còn lại)
+├── tests/                    # test_core.py, test_accuracy.py, fixtures/
 └── README.md · LICENSE · CHANGELOG.md
 ```
 
@@ -194,13 +201,16 @@ Script chạy trong dự án nằm ở thư mục `scripts/` của skill sở h�
 ## Thứ tự xây dựng
 
 1. **Lõi**: `rs-setup`, `rs-exp`, `rs-track`, `rs-log`, `rs-ask`. *(xong ở v0.1.0)*
-2. **Đầu vào**: `rs-research`, `rs-plan`.
-3. **Dữ liệu và kiểm chứng**: `rs-data`, `rs-valid`, `rs-ref`, `rs-stack`, cùng các gói cảm biến và phương pháp đầu tiên.
-4. **Đầu ra**: `rs-diag`, `rs-map`, `rs-write`.
+2. **Đầu vào**: `rs-research`, `rs-plan`. *(xong ở v0.2.0)*
+3. **Dữ liệu và kiểm chứng**: `rs-data`, `rs-valid`, `rs-ref`, `rs-stack`, cùng các gói cảm biến và phương pháp. *(xong ở v0.2.0)*
+4. **Đầu ra**: `rs-diag`, `rs-map`, `rs-write`. *(xong ở v0.2.0)*
+5. **Dùng thử**: chạy cả luồng trong một dự án thật, sửa theo kết quả, đối chiếu các gói kiến thức với tài liệu gốc.
 
 ## Điều chưa chắc chắn
 
-- Script của lõi đã chạy qua test tự động, nhưng các skill chưa được dùng trong một dự án thật với agent.
+- Script đã chạy qua test tự động, nhưng chưa skill nào được dùng trong một dự án thật với agent.
 - Chưa kiểm chứng trong Claude Code: trường frontmatter `disable-model-invocation` và `user-invocable` có cho đúng hành vi "chỉ bạn gọi" và "ẩn khỏi danh sách lệnh" không; hook SessionStart có đưa trạng thái vào bối cảnh như mong đợi không; skill chính có tự gọi skill chuyên môn ổn định không.
 - Ngưỡng nhiễu mặc định (2 × độ lệch chuẩn) là quy ước, không phải kiểm định thống kê.
-- Các gói kiến thức cần được đối chiếu với tài liệu chính thức và được dùng thật trước khi coi là đáng tin.
+- Các gói kiến thức trong `rs-sensor` và `rs-method` viết từ kiến thức chung. Hệ số tỉ lệ, cờ chất lượng, phiên bản xử lý và danh sách tài liệu tham khảo chưa được đối chiếu với tài liệu gốc; cần đối chiếu và dùng thật trước khi coi là đáng tin.
+- `rs_accuracy.py` chỉ hỗ trợ lấy mẫu ngẫu nhiên phân tầng với tầng là lớp của bản đồ; kết quả khớp ví dụ trong Olofsson và cs. (2014).
+- Các quy tắc của `rs-data`, `rs-stack`, `rs-map` (ví dụ đơn vị chia không trùng giữa train/val/test, file `.meta.json` cạnh sản phẩm) do agent tuân theo, chưa có script kiểm tra.

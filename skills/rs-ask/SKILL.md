@@ -33,6 +33,7 @@ next step. Then wait for their question or instruction.
 | What is the plan / metric / hypothesis? | `docs/protocol.md` |
 | Data, AOI, sensors | `docs/data-card.md`, `data/manifest.json`, `.rs/config.yaml` |
 | Test result | `.rs/state.yaml`, REPORT.md "Test set" |
+| Map accuracy, areas, products | `docs/accuracy.md`, `products/*.meta.json` |
 
 Read the smallest thing that answers the question. If the ledger may be stale (a run finished
 outside `rs_run.py`), `rs_query.py` rebuilds rows in memory from the run folders anyway.

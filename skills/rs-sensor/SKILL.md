@@ -1,19 +1,49 @@
 ---
 name: rs-sensor
-description: PLANNED (not implemented yet). Sensor knowledge packs (SAR, multispectral, hyperspectral, thermal, LiDAR, UAV, DEM, passive microwave/altimetry/atmosphere) loaded according to sensors in .rs/config.yaml.
+description: Sensor knowledge packs for remote sensing data — SAR, multispectral, hyperspectral, thermal, LiDAR, UAV, DEM, passive microwave, altimetry, atmosphere — each giving products and levels, the preprocessing chain, pitfalls, quality flags and typical metrics. Use when choosing, downloading, preprocessing or interpreting data of one of these types, loading only the packs named in sensors in .rs/config.yaml.
 user-invocable: false
 ---
 
-# rs-sensor
+# rs-sensor: knowledge by data type
 
-**Status: planned — not written yet (v0.1.0).** This file fixes the skill's scope and the contracts the core skills already rely on. Until it is written, do the work with the user directly, produce the files listed under *Contract*, and say that this skill is not implemented yet.
+One file per pack in `references/`, all with the same sections. Read only the packs listed in
+`sensors` in `.rs/config.yaml` (before a project exists: the ones the idea involves).
 
-## Scope
+| `sensors` value | Pack |
+|---|---|
+| `sar` | [references/sar.md](references/sar.md) — intensity and polarimetry (interferometry: rs-method `insar`) |
+| `multispectral` | [references/multispectral.md](references/multispectral.md) |
+| `hyperspectral` | [references/hyperspectral.md](references/hyperspectral.md) |
+| `thermal` | [references/thermal.md](references/thermal.md) |
+| `lidar` | [references/lidar.md](references/lidar.md) |
+| `uav` | [references/uav.md](references/uav.md) — UAV and aerial imagery |
+| `dem` | [references/dem.md](references/dem.md) — elevation models and terrain |
+| `passive-microwave` | [references/passive-microwave.md](references/passive-microwave.md) |
+| `altimetry` | [references/altimetry.md](references/altimetry.md) |
+| `atmosphere` | [references/atmosphere.md](references/atmosphere.md) — trace gases and aerosols |
 
-- One file per pack in `references/<pack>.md` with the same sections: data products and levels, preprocessing chain, common pitfalls, quality flags, typical metrics, key references.
-- Only packs named in `sensors` are loaded.
-- A template for adding a new sensor.
+## How to use a pack
 
-## Contract
+- **Products and levels**: pick the level the task needs; write product, level and version in
+  `data/manifest.json` and the data card.
+- **Preprocessing chain**: follow the order given; each step is a script with parameters in
+  `configs/data/` (rs-data).
+- **Pitfalls**: read before preprocessing, and again when a result is surprising (rs-diag check 6).
+- **Quality flags**: apply them before any statistics, compositing or resampling (rs-stack).
+- **Typical metrics**: what the community reports for this data type; the protocol's primary
+  metric is still chosen in `/rs-plan` with rs-valid.
 
-- Pack names must match `KNOWN_SENSORS` in `rs-setup/scripts/rslib.py`: sar, multispectral, hyperspectral, thermal, lidar, uav, dem, passive-microwave, altimetry, atmosphere.
+## Limits of the packs
+
+The packs are checklists written from general knowledge, not from the providers' current
+documents. Scale factors, flag values, band definitions and processing versions change: confirm
+them in the product's own user guide before relying on them, and record what you confirmed in the
+data card. The references listed are starting points; cite one only after opening it (rs-research).
+
+## A sensor without a pack
+
+A name in `sensors` with no pack produces a warning in `rs_check.py setup`. Work from the
+provider's documentation and tell the user there is no pack. To add one: copy
+[references/_template.md](references/_template.md) to `references/<name>.md`, fill every section,
+add the name to `KNOWN_SENSORS` in `rs-setup/scripts/rslib.py` and to
+`rs-setup/references/profile.md`, and add a row to the table above.

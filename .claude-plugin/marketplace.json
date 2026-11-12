@@ -7,8 +7,8 @@
     {
       "name": "remote-sensing-skills",
       "source": "./",
-      "description": "Remote sensing research workflow skills (setup, experiments, ledger, journal, status).",
-      "version": "0.1.0"
+      "description": "Remote sensing research workflow skills (research, plan, data, experiments, ledger, journal, validation, maps, writing).",
+      "version": "0.2.0"
     }
   ]
 }

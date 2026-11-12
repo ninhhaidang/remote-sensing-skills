@@ -20,6 +20,8 @@ All commands below are `python .rs/bin/<script>` run from the project root.
 2. Read where things stand: `rs_status.py`, and for the line of work you are extending,
    `rs_query.py lineage <parent>` or `rs_query.py param <key>`. Check the journal for dead ends on
    the same idea: `rs_query.py journal --grep <keyword>` and `journal/INDEX.md`.
+3. For what to try and in which order, read the rs-method packs named in `methods`
+   (baselines, parameters worth sweeping, failure modes).
 
 ## Decide the run
 
@@ -90,7 +92,8 @@ Never re-run a finished or failed run and never edit its `config.yaml`. Create a
    - `no-noise-estimate`: the direction is unknown; propose repeats or seeds.
 5. If the result is surprising (large drop, NaN, metric at chance level, failure), check before
    interpreting: `log.txt` errors, the config diff (`rs_run.py diff <parent> NNN`), whether the run
-   used the intended data. rs-diag (planned) will hold the full checklist.
+   used the intended data. Then follow the rs-diag checklist and write its `diag.md` before
+   proposing a fix.
 
 ## Record
 

@@ -76,5 +76,6 @@ re-run to restore missing folders.
 | `rs_ledger.py` | rs-track | rebuild `ledger.csv`, `REPORT.md`, figures |
 | `rs_journal.py` | rs-log | append entries, summaries, index |
 | `rs_status.py`, `rs_query.py` | rs-ask | read-only status and questions |
+| `rs_accuracy.py` | rs-valid | map accuracy and area estimates from a stratified sample |
 
 They need only the Python standard library (PyYAML is used when installed; matplotlib for figures).

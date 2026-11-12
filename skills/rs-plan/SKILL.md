@@ -1,24 +1,80 @@
 ---
 name: rs-plan
-description: PLANNED (not implemented yet). Write and lock the research protocol docs/protocol.md: questions, metrics, primary metric, validation design and coded plan (H#, B#, A#). Use only when the user asks to plan or lock the study.
+description: Write and lock the research protocol docs/protocol.md — questions, hypotheses, validation design, primary metric and the coded plan (B#, H#, A#). Use only when the user asks to plan the study, lock the protocol or amend a locked one.
 disable-model-invocation: true
+argument-hint: "[amend]"
 ---
 
-# rs-plan
+# rs-plan: write and lock the protocol
 
-**Status: planned — not written yet (v0.1.0).** This file fixes the skill's scope and the contracts the core skills already rely on. Until it is written, do the work with the user directly, produce the files listed under *Contract*, and say that this skill is not implemented yet.
+The protocol fixes, before any result exists, what will be tested and how it will be judged.
+`rs_run.py` refuses plan codes that are not in it, and `rs_check.py data` refuses to go on until it
+is locked. All commands are `python .rs/bin/<script>` from the project root.
 
-## Scope
+## Steps
 
-- Research questions and hypotheses; what result would support or reject each.
-- Primary metric (also set `track.primary_metric` and `track.higher_is_better` in `.rs/config.yaml`) and secondary metrics.
-- Validation design: calibration/validation/test independence (spatial/temporal blocking), map accuracy assessment when `goal` is application or data-product.
-- Coded plan: B# baselines, H# hypothesis runs, A# ablations; expected compute.
-- Lock with `python .rs/bin/rs_state.py lock-protocol` after the user approves.
+1. **Check.** `rs_check.py plan` must not be `BLOCKED` (fix `.rs/config.yaml` if it is).
+   `rs_state.py show`: if `protocol_locked` is true, this is an amendment; go to *Amending*.
 
-## Contract
+2. **Read.** `.rs/config.yaml`, `docs/research/options.md` and the notes it points to. Read the
+   rs-valid skill (split design, metrics, map accuracy) and the rs-method packs named in `methods`
+   (baselines and parameters worth sweeping). If there are no research notes, say so and ask
+   whether to run `/rs-research` first or continue from what the user knows.
 
-- `docs/protocol.md` exists, defines plan codes, one per line starting with the code (`- **H1**: ...`, `| B1 | ...`, `A1. ...`; mentions inside sentences such as band "B8" do not count), and is locked (sha256 in `.rs/state.yaml`). Checked by `rs_check.py data`.
-- `track.primary_metric` is set. Checked by `rs_check.py data`.
-- Changing a locked protocol: ask the user, `rs_state.py unlock-protocol --reason "..."`, edit, `rs_state.py lock-protocol`. The reason goes to the journal as a decision.
-- Interim template: [assets/protocol.md](assets/protocol.md).
+3. **Draft `docs/protocol.md`** from [assets/protocol.md](assets/protocol.md), section by section,
+   with the user. Ask for decisions; do not fill them in silently.
+
+   | Section | What must be settled |
+   |---|---|
+   | Question | one or two questions, with area, period and data |
+   | Hypotheses | for each: the result that would support it and the result that would reject it, in terms of the primary metric and the noise floor |
+   | Data and reference | sensors, dates, AOI, reference data and its source |
+   | Validation design | how calibration, validation and test stay independent; the unit of the split (block, scene, site, year); when the test set opens |
+   | Metrics | exactly one primary metric and its direction; secondary metrics; how noise is estimated (repeats of the baseline, or seeds per run) |
+   | Plan | coded items; expected compute per run |
+   | Compute and stopping | budget; when a line of work stops (e.g. two `within-noise` results in a row) |
+
+4. **Apply the profile.**
+
+   | Profile | The protocol must contain |
+   |---|---|
+   | `has_learning: true` | a split with spatial or temporal blocking and a test set opened once |
+   | `has_learning: false` | independent reference data for validation; no split file |
+   | `goal: method` | at least one strong baseline (B) a reviewer expects, and ablations (A) for each claimed component |
+   | `goal: application` or `data-product` | map accuracy assessment: sampling design, response design, area estimation (rs-valid) |
+   | `data_mode: public-benchmark` | the official split and the published numbers to compare with |
+   | `temporal: bi` or `series` | whether validation is also independent in time |
+
+5. **Write the plan codes.** One item per line, the line starting with the code:
+   `- **B1**: ...`, `- **H1**: ...`, `- **A1**: ...`. B = baseline (a root run), H = a hypothesis
+   tested by one changed parameter or one sweep, A = ablation of the full model. A code inside a
+   sentence does not count (so band "B8" is safe). Keep the plan small: every code is a promise to
+   run and report it, including when the result is negative.
+
+6. **Set the metric** in `.rs/config.yaml`: `track.primary_metric` (the exact key the evaluate
+   step writes to `metrics.json`) and `track.higher_is_better`.
+
+7. **Lock.** Show the user the whole protocol and ask for approval. Then
+   `rs_state.py lock-protocol` (stage becomes `data`) and `rs_check.py data` must print `READY`.
+
+8. **Hand over.** Name the codes, the primary metric, and the next step: `/rs-data`.
+
+## Amending a locked protocol
+
+Only when the user asks or agrees. State what changes and why, then:
+
+```
+rs_state.py unlock-protocol --reason "full sentence: what changes and why"
+# edit docs/protocol.md
+rs_state.py lock-protocol
+```
+
+The reason is journalled as a decision. Never drop a code that already has runs; mark it closed in
+the protocol text instead. Changing the primary metric or the validation design after results
+exist is a serious change: say so plainly, and note that earlier verdicts no longer compare.
+
+## Never
+
+- lock without the user's approval;
+- choose the primary metric or the split unit after looking at results;
+- edit a locked protocol directly (the guard blocks it).

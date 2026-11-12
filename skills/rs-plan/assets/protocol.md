@@ -1,7 +1,6 @@
 # Protocol — <project name>
 
-<!-- Interim template until rs-plan is written. Lock with:
-     python .rs/bin/rs_state.py lock-protocol
+<!-- Template used by /rs-plan. Lock with: python .rs/bin/rs_state.py lock-protocol
      Plan codes are defined by lines that START with the code (see "Plan"). -->
 
 ## 1. Question

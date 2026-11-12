@@ -1,0 +1,64 @@
+# Thermal infrared
+
+Emitted radiation at 8–14 µm: land and sea surface temperature, urban heat, evapotranspiration,
+fire, volcanic and geothermal activity.
+
+## Products and levels
+
+- **Brightness temperature** at the top of the atmosphere: not surface temperature.
+- **Land surface temperature (LST)** products: Landsat Collection 2 Level-2 surface temperature
+  (thermal sensor at about 100 m, delivered on the 30 m grid), ECOSTRESS (about 70 m, varying
+  overpass time), ASTER (90 m), MODIS and VIIRS (about 1 km, daily, day and night), Sentinel-3
+  SLSTR (1 km), geostationary sensors (kilometres, sub-hourly).
+- Retrieval families: single-channel (needs atmospheric profile and emissivity), split-window
+  (two thermal bands), temperature–emissivity separation (several bands).
+
+## Preprocessing chain
+
+1. Prefer a provider LST product; apply its scale and offset to get kelvin.
+2. Mask cloud and cloud-adjacent pixels generously; thin cloud biases LST cold.
+3. Apply the product's quality and uncertainty layers.
+4. If retrieving from radiance: calibrate → atmospheric correction → emissivity (from land cover,
+   NDVI, or an emissivity database) → invert.
+5. Resample with averaging to the project grid; do not present the delivered grid spacing as the
+   resolution.
+6. For comparison across dates, record overpass time and weather.
+
+## Pitfalls
+
+- LST is skin temperature, not air temperature → state which is meant; relate them only with a model.
+- Overpass time matters: mid-morning Landsat against early-afternoon MODIS Aqua against variable
+  ECOSTRESS → compare like with like.
+- Emissivity errors over bare soil, rock and urban materials → kelvin-scale bias.
+- Undetected cirrus and cloud edges → cold outliers.
+- Comparing dates without accounting for weather (wind, antecedent rain, air temperature) →
+  apparent "change" is meteorology; normalise or compare spatial anomalies within a scene.
+- Native resolution coarser than optical bands: sharpened products are model output, not measurement.
+- View angle and shadow effects over cities and rough terrain (thermal anisotropy).
+- Landsat 8 thermal band 11 is affected by stray light; band 10 is the one normally used.
+- Gaps in provider LST where auxiliary emissivity data is missing.
+
+## Quality flags
+
+Cloud and cloud-distance layers; LST uncertainty or quality band; emissivity and its uncertainty;
+view zenith angle; atmospheric transmittance.
+
+## Typical metrics
+
+RMSE, bias and unbiased RMSE against in situ radiometer stations or buoys; consistency between
+sensors at matched time and view angle.
+
+## Key references
+
+- Li, Z.-L. et al. (2013). Satellite-derived land surface temperature: current status and
+  perspectives. *Remote Sensing of Environment* 131, 14–37.
+- Wan, Z. & Dozier, J. (1996). A generalized split-window algorithm for retrieving land-surface
+  temperature from space. *IEEE Transactions on Geoscience and Remote Sensing* 34, 892–905.
+- Jiménez-Muñoz, J. C. & Sobrino, J. A. (2003). A generalized single-channel method for
+  retrieving land surface temperature from remote sensing data. *Journal of Geophysical Research*
+  108, 4688.
+- Gillespie, A. et al. (1998). A temperature and emissivity separation algorithm for ASTER
+  images. *IEEE Transactions on Geoscience and Remote Sensing* 36, 1113–1126.
+- Fisher, J. B. et al. (2020). ECOSTRESS: NASA's next generation mission to measure
+  evapotranspiration from the International Space Station. *Water Resources Research* 56,
+  e2019WR026058.
