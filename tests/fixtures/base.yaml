@@ -1,0 +1,13 @@
+# fixture experiment config
+data:
+  bands: [B2, B3, B4, B8]   # optical bands
+  use_sar: false
+  tile: 256
+train:
+  lr: 0.001
+  epochs: 20
+  augment: true
+  seed: 0
+model:
+  name: unet
+  encoder: resnet34

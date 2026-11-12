@@ -1,0 +1,10 @@
+{
+  "name": "remote-sensing-skills",
+  "version": "0.1.0",
+  "description": "Skills for running remote sensing research projects from idea to paper: project setup, experiment runs with a parent/one-change ledger, research journal, and status queries.",
+  "author": {
+    "name": "Hai Dang"
+  },
+  "license": "MIT",
+  "keywords": ["remote-sensing", "earth-observation", "research", "experiments", "sar", "multispectral"]
+}

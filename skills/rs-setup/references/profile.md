@@ -1,0 +1,48 @@
+# Project profile (`.rs/config.yaml`)
+
+Every rs skill reads the profile and branches on it. This file is the single definition of the
+fields and their effects. `rs_check.py setup` validates the required fields and enum values.
+
+## Required fields
+
+| Field | Values | Meaning |
+|---|---|---|
+| `name` | text | short project name |
+| `sensors` | list of pack names: `sar`, `multispectral`, `hyperspectral`, `thermal`, `lidar`, `uav`, `dem`, `passive-microwave`, `altimetry`, `atmosphere` | data types used; selects `rs-sensor` packs |
+| `methods` | list of pack names: `deep-learning`, `foundation-model`, `classical-ml`, `index-threshold`, `physical-model`, `time-series`, `change-detection`, `object-detection`, `insar`, `restoration` | method families; selects `rs-method` packs |
+| `task` | `classification`, `segmentation`, `detection`, `change`, `regression`, `deformation`, `restoration`, `retrieval`, `other` | what is predicted |
+| `goal` | `method`, `application`, `data-product` | what the paper/project contributes |
+| `data_mode` | `self-prepared`, `public-benchmark`, `cloud` | where the data comes from |
+| `temporal` | `single`, `bi`, `series` | one date, two dates, or a time series |
+| `has_learning` | `true`, `false` | whether a model is fitted on reference data |
+
+Unknown sensor/method names are allowed but produce a warning: no knowledge pack will load.
+
+## Optional fields
+
+`aoi` (`name`, `file`, `bbox`), `crs`, `resolution`, `paths.*`, `compute.device`,
+`compute.budget_hours`, `compute.ask_above_hours` (default 1: the agent asks before any run expected
+to take longer), and the `track` block:
+
+| Field | Default | Meaning |
+|---|---|---|
+| `track.primary_metric` | null | the one metric used for verdicts and best-run tables; required from the `data` step on |
+| `track.higher_is_better` | true | direction of the primary metric |
+| `track.noise` | `{}` | per-metric noise floor, e.g. `{miou: 0.004}`; overrides estimates |
+| `track.summary_every` | 5 | finished runs between journal summaries |
+
+## Effects on the workflow
+
+| Profile value | Effect |
+|---|---|
+| `goal: method` | final numbers need the test set opened once (`rs_state.py open-test`); ablations (A codes) expected in the protocol |
+| `goal: application` or `data-product` | map production and map accuracy assessment become mandatory: `rs_check.py write` requires files in `products/` and `docs/accuracy.md` |
+| `data_mode: public-benchmark` | the official split must be used: `data/split.json` needs `"official": true` |
+| `data_mode: cloud` | data preparation records the platform, collection IDs and processing code instead of local raw files (rs-data) |
+| `has_learning: true` | `data/split.json` is required before experiments; calibration and validation data must be independent; the test set is opened once |
+| `has_learning: false` | no split file; validation is against independent reference data only |
+| `temporal: bi` or `series` | co-registration and a common grid are required before stacking (rs-stack) |
+| `sensors` / `methods` | which knowledge packs `rs-sensor` / `rs-method` load |
+
+Planned skills (rs-data, rs-stack, rs-valid, rs-map) will add their own checks; the rows above that
+name them describe the intended behaviour.

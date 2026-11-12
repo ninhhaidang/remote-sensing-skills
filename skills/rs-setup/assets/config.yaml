@@ -1,0 +1,31 @@
+# Project profile for remote-sensing-skills. Skills branch on these values.
+# Edit freely; check with: python .rs/bin/rs_check.py setup
+name: my-project
+sensors: [multispectral]   # packs in rs-sensor: sar, multispectral, hyperspectral, thermal, lidar, uav, dem, passive-microwave, altimetry, atmosphere
+methods: [deep-learning]   # packs in rs-method: deep-learning, foundation-model, classical-ml, index-threshold, physical-model, time-series, change-detection, object-detection, insar, restoration
+task: segmentation         # classification | segmentation | detection | change | regression | deformation | restoration | retrieval | other
+goal: method               # method | application | data-product
+data_mode: self-prepared   # self-prepared | public-benchmark | cloud
+temporal: single           # single | bi | series
+has_learning: true         # true when a model is fitted/trained on reference data
+aoi:
+  name: null
+  file: null               # AOI vector, e.g. data/ref/aoi.gpkg
+  bbox: null               # [minx, miny, maxx, maxy] in crs units
+crs: null                  # target CRS, e.g. EPSG:32648
+resolution: null           # target grid spacing in crs units
+paths:
+  raw: data/raw
+  proc: data/proc
+  stack: data/stack
+  ref: data/ref
+  products: products
+compute:
+  device: null             # cpu | cuda | mps | cloud
+  budget_hours: null       # total compute budget, if any
+  ask_above_hours: 1       # the agent stops and asks before any run expected to take longer
+track:
+  primary_metric: null     # set in /rs-plan, e.g. miou, oa, f1, rmse
+  higher_is_better: true
+  noise: {}                # per-metric noise floor, e.g. {miou: 0.004}; leave empty to estimate from repeats/seeds
+  summary_every: 5         # a journal summary is due after this many finished runs

@@ -1,0 +1,12 @@
+# Managed by .rs/bin/rs_state.py. Do not edit by hand.
+stage: plan
+protocol_locked: false
+protocol_sha256: null
+protocol_locked_at: null
+test_opened: false
+test_opened_at: null
+test_opened_run: null
+test_approved_by: null
+last_summary_count: 0
+created: null
+updated: null

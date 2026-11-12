@@ -1,0 +1,106 @@
+---
+name: rs-exp
+description: Run one experiment or processing run in an rs project — pick the parent run and the single parameter to change, create the run with rs_run.py, execute it, record metrics, rebuild the ledger and report the verdict against the noise floor. Use when the user wants to run, try, test, tune, ablate, sweep or re-run something in a project that has .rs/.
+argument-hint: "[what to try, e.g. 'lr 3e-4 on top of 012' or 'baseline B1']"
+---
+
+# rs-exp: one run, one change
+
+A run is `experiments/NNN-slug/` holding `config.yaml` (full snapshot), `run.json` (lineage and
+status), `metrics.json` (written by the project's evaluate step) and `log.txt`. The ledger is
+rebuilt from these folders; nothing about a run lives anywhere else.
+
+All commands below are `python .rs/bin/<script>` run from the project root.
+
+## Before anything
+
+1. `rs_check.py exp` must print `READY`. If it is blocked, stop and name the missing step
+   (`/rs-plan`, `/rs-data`). Only a `probe` may be created when blocked, and only if the user wants
+   exploration before the protocol exists.
+2. Read where things stand: `rs_status.py`, and for the line of work you are extending,
+   `rs_query.py lineage <parent>` or `rs_query.py param <key>`. Check the journal for dead ends on
+   the same idea: `rs_query.py journal --grep <keyword>` and `journal/INDEX.md`.
+
+## Decide the run
+
+Fill these in before creating anything; tell the user in one or two lines.
+
+| Item | How to choose |
+|---|---|
+| **code** | the plan code in `docs/protocol.md` this run serves (B1, H2, A1). No code → not in the plan → ask the user whether to amend the protocol or make it a `probe`. |
+| **parent** | the run whose config you start from: usually the current best run of the same line, or the baseline. Never a failed run. |
+| **change** | exactly one dotted config key and its new value, e.g. `train.lr=3e-4`. |
+| **kind** | see [references/run-kinds.md](references/run-kinds.md): `baseline`, `single` (default), `sweep`, `bundle`, `repeat`, `probe`. |
+| **why** | one sentence: what you expect and why. Required for bundle, repeat and probe; always useful. |
+| **cost** | expected wall time. If it exceeds `compute.ask_above_hours` in `.rs/config.yaml`, or you cannot estimate it, ask the user first. |
+
+If the thing to try is a code change rather than a config value, first make it a config option in
+`src/rsproj/` whose default reproduces the old behaviour, commit or note that, then change the
+option in the run. A code change that alters results for existing configs is not a one-parameter
+run; say so and make it a `bundle` with a why.
+
+Noise first: if the ledger has no noise estimate yet (`rs_status.py` says so), propose a `repeat`
+of the baseline or running with several seeds before tuning anything. Without it every comparison
+ends as `no-noise-estimate`.
+
+## Create
+
+```
+rs_run.py new --slug lr-3e-4 --parent 012 --change train.lr=3e-4 --code H1 --why "lower lr should stabilise SAR branch"
+rs_run.py new --slug base --kind baseline --from configs/exp/base.yaml --code B1
+rs_run.py sweep --slug lr --parent 012 --param train.lr --values 1e-4,3e-4,1e-3 --code H1
+rs_run.py new --slug rep1 --parent 000 --kind repeat --code B1 --why "noise estimate"
+```
+
+The script refuses: changes to keys that do not exist, changes that change nothing, more than one
+change outside `bundle`, unknown plan codes, a duplicate of an existing run, and any run when
+`rs_check exp` fails. Do not work around a refusal; fix the cause or ask the user.
+
+`--seeds 0,1,2` records seeds in `run.json`; the project's run script decides how to use them.
+
+## Execute
+
+```
+rs_run.py exec NNN -- python scripts/run.py --run-dir {run_dir}
+```
+
+`exec` marks the run running, streams output to `log.txt`, and closes it as `done` when the command
+exits 0 and `metrics.json` exists, otherwise `failed` with a note. `{run_dir}`, `{config}`, `{id}`
+are substituted; `RS_RUN_DIR`, `RS_RUN_ID`, `RS_CONFIG` are in the environment. The command must
+follow the [run contract](references/run-contract.md).
+
+Long runs: start `exec` in the background and check `log.txt`. Runs launched elsewhere (cluster,
+cloud notebook): `rs_run.py start NNN --command "..."`, copy `metrics.json` into the run folder
+when it finishes, then `rs_run.py finish NNN --status done` (or `failed --note "..."`).
+
+Never re-run a finished or failed run and never edit its `config.yaml`. Create a new run (a
+`repeat` if the config is unchanged).
+
+## Report
+
+1. `rs_ledger.py report` rebuilds `ledger.csv`, `REPORT.md` and figures.
+2. `rs_query.py run NNN` gives the run's metrics, Δ against the parent, noise floor and verdict.
+3. Tell the user: the change, the primary metric with ±, Δ vs parent, and the verdict exactly as the
+   script prints it. Quote numbers from script output; do not compute, round differently or
+   average yourself.
+4. Verdict wording:
+   - `better` / `worse`: the difference exceeds the noise floor; say which source (config, repeats,
+     seeds).
+   - `within-noise`: "no measurable effect". Never call it an improvement, even if Δ > 0.
+   - `no-noise-estimate`: the direction is unknown; propose repeats or seeds.
+5. If the result is surprising (large drop, NaN, metric at chance level, failure), check before
+   interpreting: `log.txt` errors, the config diff (`rs_run.py diff <parent> NNN`), whether the run
+   used the intended data. rs-diag (planned) will hold the full checklist.
+
+## Record
+
+The scripts journal every creation and finish automatically. Add your interpretation with
+`rs_journal.py add`: an observation as `note`, a choice about what to do next as `decision`, an idea
+that is ruled out as `deadend`, something reusable as `lesson`, an open issue as `question` (see
+rs-log). If the finish message says a summary is due, run `/rs-log summary` before the next run.
+
+## Never
+
+- open, read or evaluate on the test split (only `rs_state.py open-test`, approved by the user);
+- write or edit `metrics.json`, `run.json`, `ledger.csv` or `REPORT.md` by hand (the guard blocks it);
+- start runs above the compute threshold, delete runs, or change the protocol without asking.

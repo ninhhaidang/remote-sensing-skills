@@ -1,0 +1,374 @@
+"""End-to-end tests for the core runtime scripts.
+
+Run from the repo root with either:
+  python -m unittest discover -s tests -v
+  python -m pytest tests            (if pytest is installed)
+
+Standard library only. Each test builds a fresh project in a temp directory
+with rs_init.py, so it exercises the same .rs/bin copies a real project gets.
+"""
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+FIX = REPO / "tests" / "fixtures"
+INIT = REPO / "skills" / "rs-setup" / "scripts" / "rs_init.py"
+GUARD = REPO / "hooks" / "rs_guard.py"
+SESSION = REPO / "hooks" / "session_start.py"
+sys.path.insert(0, str(REPO / "skills" / "rs-setup" / "scripts"))
+import rslib  # noqa: E402
+
+
+def sh(args, cwd, check=True, stdin=None):
+    p = subprocess.run([sys.executable] + [str(a) for a in args], cwd=cwd, capture_output=True,
+                       text=True, input=stdin)
+    if check and p.returncode != 0:
+        raise AssertionError("command failed (%d): %s\nstdout:\n%s\nstderr:\n%s" % (
+            p.returncode, " ".join(map(str, args)), p.stdout, p.stderr))
+    return p
+
+
+class Project:
+    def __init__(self, goal="method", has_learning="true", data_mode="self-prepared"):
+        self.dir = Path(tempfile.mkdtemp(prefix="rs-test-"))
+        sh([INIT, "--root", self.dir, "--name", "fixture", "--sensors", "sar,multispectral",
+            "--methods", "deep-learning", "--task", "segmentation", "--goal", goal,
+            "--data-mode", data_mode, "--temporal", "bi", "--has-learning", has_learning,
+            "--primary-metric", "miou"], cwd=self.dir)
+
+    def bin(self, name, *args, check=True, stdin=None):
+        return sh([self.dir / ".rs" / "bin" / name] + list(args), cwd=self.dir, check=check, stdin=stdin)
+
+    def ready(self):
+        shutil.copy(FIX / "protocol.md", self.dir / "docs" / "protocol.md")
+        shutil.copy(FIX / "base.yaml", self.dir / "configs" / "exp" / "base.yaml")
+        self.bin("rs_state.py", "lock-protocol")
+        (self.dir / "data" / "manifest.json").write_text('{"items": [{"id": "a"}]}')
+        (self.dir / "docs" / "data-card.md").write_text("# data card\n")
+        (self.dir / "data" / "split.json").write_text('{"train": ["a"], "val": ["b"], "test": ["c"]}')
+
+    def train(self, run):
+        return self.bin("rs_run.py", "exec", run, "--", sys.executable, FIX / "fake_train.py",
+                        "--run-dir", "{run_dir}", check=False)
+
+    def rows(self):
+        import csv
+        with open(self.dir / "experiments" / "ledger.csv", encoding="utf-8") as f:
+            return list(csv.DictReader(f))
+
+    def state(self):
+        return rslib.load_state(self.dir)
+
+    def cleanup(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+
+class YamlLiteTest(unittest.TestCase):
+    def test_matches_pyyaml_on_templates(self):
+        try:
+            import yaml
+        except ImportError:
+            self.skipTest("PyYAML not installed")
+        for p in [REPO / "skills" / "rs-setup" / "assets" / "config.yaml", FIX / "base.yaml",
+                  REPO / "skills" / "rs-setup" / "assets" / "state.yaml"]:
+            text = p.read_text()
+            self.assertEqual(rslib.load_yaml_text(text, use_pyyaml=False), yaml.safe_load(text), p.name)
+
+    def test_lists_of_maps_and_block_scalars(self):
+        text = "a:\n  - name: x\n    v: 1\n  - name: y\n    v: [1, 2]\nb: |\n  line1\n  line2\nc: 'q # not comment'\n"
+        self.assertEqual(rslib.load_yaml_text(text, use_pyyaml=False),
+                         {"a": [{"name": "x", "v": 1}, {"name": "y", "v": [1, 2]}],
+                          "b": "line1\nline2", "c": "q # not comment"})
+
+    def test_plan_codes_ignore_band_names(self):
+        text = "- **B1**: optical\n| H2 | sar |\nUse bands B2, B3, B8 for H9.\nA1. ablation\n"
+        self.assertEqual(rslib.PLAN_CODE_RE.findall(text), ["B1", "H2", "A1"])
+
+    def test_set_value_keeps_comments(self):
+        text = "train:\n  lr: 0.001   # learning rate\n  epochs: 20\nlr: 5\n"
+        new, old = rslib.set_yaml_value(text, "train.lr", "0.01")
+        self.assertEqual(old, 0.001)
+        self.assertIn("  lr: 0.01  # learning rate\n", new)
+        self.assertIn("\nlr: 5\n", new)
+        with self.assertRaises(rslib.RSError):
+            rslib.set_yaml_value(text, "train.missing", "1")
+        with self.assertRaises(rslib.RSError):
+            rslib.set_yaml_value(text, "train", "1")
+
+
+class SetupTest(unittest.TestCase):
+    def setUp(self):
+        self.p = Project()
+
+    def tearDown(self):
+        self.p.cleanup()
+
+    def test_skeleton(self):
+        d = self.p.dir
+        for rel in [".rs/config.yaml", ".rs/state.yaml", ".rs/bin/rs_run.py", "CLAUDE.md",
+                    "journal/INDEX.md", "experiments/ledger.csv", "src/rsproj/__init__.py",
+                    "data/raw/.gitkeep", ".gitignore"]:
+            self.assertTrue((d / rel).exists(), rel)
+        cfg = rslib.load_config(d)
+        self.assertEqual(cfg["sensors"], ["sar", "multispectral"])
+        self.assertEqual(cfg["track"]["primary_metric"], "miou")
+        self.assertEqual(self.p.state()["stage"], "plan")
+
+    def test_rerun_is_safe(self):
+        cfg = (self.p.dir / ".rs" / "config.yaml").read_text()
+        sh([INIT, "--root", self.p.dir, "--name", "other"], cwd=self.p.dir)
+        self.assertEqual(cfg, (self.p.dir / ".rs" / "config.yaml").read_text())
+        self.assertEqual(1, (self.p.dir / "CLAUDE.md").read_text().count("rs-skills:begin"))
+
+    def test_checks_block_until_ready(self):
+        r = self.p.bin("rs_check.py", "exp", check=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("docs/protocol.md does not exist", r.stdout)
+        r = self.p.bin("rs_run.py", "new", "--slug", "b", "--from", "configs/exp/base.yaml", "--code", "B1", check=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.p.ready()
+        self.assertEqual(self.p.bin("rs_check.py", "exp").returncode, 0)
+
+    def test_public_benchmark_needs_official_split(self):
+        q = Project(data_mode="public-benchmark")
+        try:
+            q.ready()
+            r = q.bin("rs_check.py", "exp", check=False)
+            self.assertIn("official", r.stdout)
+            (q.dir / "data" / "split.json").write_text('{"official": true, "train": [1]}')
+            self.assertEqual(q.bin("rs_check.py", "exp").returncode, 0)
+        finally:
+            q.cleanup()
+
+
+class RunTest(unittest.TestCase):
+    def setUp(self):
+        self.p = Project()
+        self.p.ready()
+        self.p.bin("rs_run.py", "new", "--slug", "base", "--from", "configs/exp/base.yaml", "--code", "B1")
+        self.assertEqual(self.p.train(0).returncode, 0)
+
+    def tearDown(self):
+        self.p.cleanup()
+
+    def test_one_change_rule(self):
+        b = self.p.bin
+        r = b("rs_run.py", "new", "--slug", "two", "--parent", "0", "--change", "train.lr=0.01",
+              "--change", "data.use_sar=true", "--code", "H2", check=False)
+        self.assertIn("exactly one parameter", r.stderr)
+        r = b("rs_run.py", "new", "--slug", "same", "--parent", "0", "--change", "train.lr=0.001",
+              "--code", "H1", check=False)
+        self.assertIn("does not change anything", r.stderr)
+        r = b("rs_run.py", "new", "--slug", "nokey", "--parent", "0", "--change", "train.nope=1",
+              "--code", "H1", check=False)
+        self.assertIn("not found", r.stderr)
+        r = b("rs_run.py", "new", "--slug", "badcode", "--parent", "0", "--change", "train.lr=0.01",
+              "--code", "H9", check=False)
+        self.assertIn("not in docs/protocol.md", r.stderr)
+        b("rs_run.py", "new", "--slug", "bundle", "--parent", "0", "--kind", "bundle", "--change",
+          "train.lr=0.01", "--change", "data.use_sar=true", "--code", "H2", "--why", "check interaction")
+        b("rs_run.py", "new", "--slug", "lr", "--parent", "0", "--change", "train.lr=0.01", "--code", "H1")
+        r = b("rs_run.py", "new", "--slug", "lr2", "--parent", "0", "--change", "train.lr=0.01",
+              "--code", "H1", check=False)
+        self.assertIn("already applies the same change", r.stderr)
+        cfg = rslib.load_yaml(rslib.resolve_run(self.p.dir, 2) / "config.yaml")
+        self.assertEqual(cfg["train"]["lr"], 0.01)
+        self.assertEqual(self.p.state()["stage"], "exp")
+
+    def test_ledger_noise_and_verdicts(self):
+        b = self.p.bin
+        b("rs_run.py", "new", "--slug", "sar", "--parent", "0", "--change", "data.use_sar=true", "--code", "H2")
+        b("rs_run.py", "new", "--slug", "lr", "--parent", "0", "--change", "train.lr=0.0011", "--code", "H1")
+        self.p.train(1)
+        self.p.train(2)
+        rows = {r["id"]: r for r in self.p.rows()}
+        self.assertEqual(rows["001"]["verdict"], "better")
+        self.assertEqual(rows["001"]["noise_source"], "seeds")
+        self.assertEqual(rows["002"]["verdict"], "within-noise")
+        b("rs_run.py", "new", "--slug", "rep", "--parent", "0", "--kind", "repeat", "--code", "B1", "--why", "noise")
+        self.p.train(3)
+        rows = {r["id"]: r for r in self.p.rows()}
+        self.assertEqual(rows["001"]["noise_source"], "repeats")
+        # config noise wins
+        cfgp = self.p.dir / ".rs" / "config.yaml"
+        text, _ = rslib.set_yaml_value(cfgp.read_text(), "track.noise", "{miou: 0.05}")
+        cfgp.write_text(text)
+        b("rs_ledger.py", "report")
+        rows = {r["id"]: r for r in self.p.rows()}
+        self.assertEqual(rows["001"]["verdict"], "within-noise")
+        self.assertEqual(rows["001"]["noise_source"], "config")
+        rep = (self.p.dir / "experiments" / "REPORT.md").read_text()
+        for s in ["## Best runs", "## Plan coverage", "## Lineage", "## Test set", "data.use_sar"]:
+            self.assertIn(s, rep)
+
+    def test_sweep_and_failed_run(self):
+        b = self.p.bin
+        r = b("rs_run.py", "sweep", "--slug", "lr", "--parent", "0", "--param", "train.lr",
+              "--values", "0.0001,0.01", "--code", "H1")
+        self.assertIn("sweep S001", r.stdout)
+        self.p.train(1)
+        b("rs_run.py", "start", "2")
+        b("rs_run.py", "finish", "2", "--status", "failed", "--note", "OOM")
+        r = b("rs_run.py", "finish", "2", "--status", "done", check=False)
+        self.assertIn("already", r.stderr)
+        rows = {r["id"]: r for r in self.p.rows()}
+        self.assertEqual(rows["001"]["kind"], "sweep")
+        self.assertEqual(rows["002"]["status"], "failed")
+        r = b("rs_run.py", "exec", "2", "--", "true", check=False)
+        self.assertIn("only planned runs can start", r.stderr)
+
+    def test_done_requires_metrics(self):
+        b = self.p.bin
+        b("rs_run.py", "new", "--slug", "x", "--parent", "0", "--change", "train.epochs=5", "--code", "H1")
+        r = b("rs_run.py", "exec", "1", "--", sys.executable, "-c", "print('no metrics')", check=False)
+        self.assertEqual(r.returncode, 1)
+        info = json.loads((rslib.resolve_run(self.p.dir, 1) / "run.json").read_text())
+        self.assertEqual(info["status"], "failed")
+        self.assertIn("no metrics.json", info["note"])
+
+    def test_test_set_once_and_leak_detection(self):
+        b = self.p.bin
+        r = b("rs_state.py", "open-test", "--run", "0", "--approved-by", "", check=False)
+        self.assertNotEqual(r.returncode, 0)
+        leak = rslib.resolve_run(self.p.dir, 0) / "test_metrics.json"
+        leak.write_text('{"split": "test", "miou": 0.7}')
+        r = b("rs_check.py", "all", check=False)
+        self.assertIn("test-set metrics found outside", r.stdout)
+        leak.unlink()
+        b("rs_state.py", "open-test", "--run", "0", "--approved-by", "Hai")
+        leak.write_text('{"split": "test", "miou": 0.7}')
+        self.assertEqual(b("rs_check.py", "all").returncode, 0)
+        r = b("rs_state.py", "open-test", "--run", "0", "--approved-by", "Hai", check=False)
+        self.assertIn("opens only once", r.stdout)
+
+    def test_protocol_change_blocks_until_recorded(self):
+        b = self.p.bin
+        with open(self.p.dir / "docs" / "protocol.md", "a") as f:
+            f.write("\n- **H3**: new idea\n")
+        r = b("rs_run.py", "new", "--slug", "x", "--parent", "0", "--change", "train.epochs=5",
+              "--code", "H1", check=False)
+        self.assertIn("changed after it was locked", r.stderr)
+        b("rs_state.py", "unlock-protocol", "--reason", "Add H3 after reviewing the baseline errors")
+        b("rs_state.py", "lock-protocol")
+        b("rs_run.py", "new", "--slug", "x", "--parent", "0", "--change", "train.epochs=5", "--code", "H3")
+        ds = [e for e in rslib.parse_journal(self.p.dir) if e["kind"] == "decision"]
+        self.assertTrue(any("Add H3" in e["text"] for e in ds))
+
+
+class JournalAndQueryTest(unittest.TestCase):
+    def setUp(self):
+        self.p = Project()
+        self.p.ready()
+        b = self.p.bin
+        b("rs_run.py", "new", "--slug", "base", "--from", "configs/exp/base.yaml", "--code", "B1")
+        self.p.train(0)
+        b("rs_run.py", "sweep", "--slug", "lr", "--parent", "0", "--param", "train.lr",
+          "--values", "0.0001,0.0003,0.003,0.01", "--code", "H1")
+        for i in range(1, 5):
+            self.p.train(i)
+
+    def tearDown(self):
+        self.p.cleanup()
+
+    def test_journal_ids_index_and_answers(self):
+        b = self.p.bin
+        b("rs_journal.py", "add", "--kind", "question", "--text", "Does SAR help?", "--ref", "000")
+        b("rs_journal.py", "add", "--kind", "lesson", "--text", "### looks like a header\nbody")
+        r = b("rs_journal.py", "add", "--kind", "answer", "--text", "x", check=False)
+        self.assertIn("needs --ref Q", r.stderr)
+        idx = (self.p.dir / "journal" / "INDEX.md").read_text()
+        self.assertIn("## Open questions\n\n- **Q1**", idx)
+        b("rs_journal.py", "add", "--kind", "answer", "--text", "Yes, see 002", "--ref", "Q1")
+        idx = (self.p.dir / "journal" / "INDEX.md").read_text()
+        self.assertIn("## Open questions\n\n_none_", idx)
+        self.assertIn("answered", idx)
+        es = rslib.parse_journal(self.p.dir)
+        lesson = [e for e in es if e["kind"] == "lesson"][0]
+        self.assertEqual(lesson["id"], "L1")
+        self.assertIn("#### looks like a header", lesson["text"])
+
+    def test_summary_cycle(self):
+        b = self.p.bin
+        self.assertIn("summary due: yes (5", b("rs_journal.py", "due").stdout)
+        facts = b("rs_journal.py", "facts").stdout
+        self.assertIn("004-lr-0.01", facts)
+        b("rs_journal.py", "summary", "--text", "lr sweep: nothing beyond noise")
+        self.assertIn("summary due: no (0", b("rs_journal.py", "due").stdout)
+        self.assertEqual(self.p.state()["last_summary_count"], 5)
+
+    def test_status_and_queries(self):
+        b = self.p.bin
+        st = b("rs_status.py").stdout
+        self.assertIn("[recorded] best miou", st)
+        self.assertIn("[inferred] next:", st)
+        self.assertIn("H2", st)  # uncovered plan code
+        brief = b("rs_status.py", "--brief").stdout
+        self.assertLessEqual(len(brief.splitlines()), 8)
+        self.assertIn("train.lr", b("rs_query.py", "param", "train.lr").stdout)
+        self.assertIn("config differences (1)", b("rs_query.py", "compare", "1", "2").stdout)
+        self.assertIn("## Lineage of 003", b("rs_query.py", "lineage", "3").stdout)
+        self.assertIn("## 000-base", b("rs_query.py", "run", "0").stdout)
+        self.assertIn("source:", b("rs_query.py", "code", "H1").stdout)
+        out = b("rs_query.py", "runs", "--sort", "miou", "--top", "2").stdout
+        self.assertIn("2 run(s)", out)
+
+
+class GuardTest(unittest.TestCase):
+    def setUp(self):
+        self.p = Project()
+        self.p.ready()
+        (self.p.dir / "data" / "raw" / "s1.tif").write_text("x")
+
+    def tearDown(self):
+        self.p.cleanup()
+
+    def guard(self, tool, **inp):
+        payload = {"tool_name": tool, "tool_input": inp, "cwd": str(self.p.dir)}
+        return subprocess.run([sys.executable, str(GUARD)], input=json.dumps(payload),
+                              capture_output=True, text=True).returncode
+
+    def test_write_tools(self):
+        self.assertEqual(self.guard("Edit", file_path="journal/INDEX.md"), 2)
+        self.assertEqual(self.guard("Write", file_path="journal/2099-01-01.md"), 2)
+        self.assertEqual(self.guard("Edit", file_path="docs/protocol.md"), 2)
+        self.assertEqual(self.guard("Edit", file_path=".rs/state.yaml"), 2)
+        self.assertEqual(self.guard("Write", file_path="experiments/000-x/metrics.json"), 2)
+        self.assertEqual(self.guard("Edit", file_path="data/raw/s1.tif"), 2)
+        self.assertEqual(self.guard("Write", file_path="data/raw/new.tif"), 0)
+        self.assertEqual(self.guard("Edit", file_path="src/rsproj/data/io.py"), 0)
+        self.assertEqual(self.guard("Edit", file_path="configs/exp/base.yaml"), 0)
+        self.assertEqual(self.guard("Edit", file_path="/etc/hosts"), 0)
+        self.p.bin("rs_state.py", "unlock-protocol", "--reason", "testing the guard on unlock")
+        self.assertEqual(self.guard("Edit", file_path="docs/protocol.md"), 0)
+
+    def test_bash(self):
+        self.assertEqual(self.guard("Bash", command="rm -f data/raw/s1.tif"), 2)
+        self.assertEqual(self.guard("Bash", command="mv data/raw/s1.tif data/proc/"), 2)
+        self.assertEqual(self.guard("Bash", command="echo x >> journal/2026-01-01.md"), 2)
+        self.assertEqual(self.guard("Bash", command="sed -i 's/a/b/' docs/protocol.md"), 2)
+        self.assertEqual(self.guard("Bash", command="ls && echo 1 > experiments/ledger.csv"), 2)
+        self.assertEqual(self.guard("Bash", command="cat journal/INDEX.md > /tmp/x.md"), 0)
+        self.assertEqual(self.guard("Bash", command="cp /tmp/a.tif data/raw/b.tif"), 0)
+        self.assertEqual(self.guard("Bash", command="python .rs/bin/rs_journal.py add --kind note --text 'a > journal/x'"), 0)
+        self.assertEqual(self.guard("Bash", command="python scripts/run.py 2>&1 | tee experiments/000-x/log.txt"), 0)
+
+    def test_outside_project_and_session_start(self):
+        payload = {"tool_name": "Edit", "tool_input": {"file_path": "/tmp/journal/x.md"}, "cwd": "/tmp"}
+        r = subprocess.run([sys.executable, str(GUARD)], input=json.dumps(payload), capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0)
+        r = subprocess.run([sys.executable, str(SESSION)], input=json.dumps({"cwd": str(self.p.dir / "src")}),
+                           capture_output=True, text=True)
+        self.assertIn("project detected", r.stdout)
+        self.assertIn("[recorded]", r.stdout)
+        r = subprocess.run([sys.executable, str(SESSION)], input=json.dumps({"cwd": tempfile.gettempdir()}),
+                           capture_output=True, text=True)
+        self.assertEqual(r.stdout.strip(), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

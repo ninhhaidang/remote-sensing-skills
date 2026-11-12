@@ -1,0 +1,14 @@
+{
+  "name": "remote-sensing-skills",
+  "owner": {
+    "name": "Hai Dang"
+  },
+  "plugins": [
+    {
+      "name": "remote-sensing-skills",
+      "source": "./",
+      "description": "Remote sensing research workflow skills (setup, experiments, ledger, journal, status).",
+      "version": "0.1.0"
+    }
+  ]
+}

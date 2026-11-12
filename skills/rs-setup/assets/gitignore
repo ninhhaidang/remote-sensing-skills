@@ -1,0 +1,15 @@
+# remote-sensing-skills defaults
+data/raw/
+data/proc/
+data/stack/
+products/**/*.tif
+products/**/*.tiff
+experiments/*/checkpoints/
+experiments/*/*.ckpt
+experiments/*/*.pt
+experiments/*/*.pth
+experiments/*/preds/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store

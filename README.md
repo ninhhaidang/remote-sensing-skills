@@ -1,0 +1,206 @@
+# remote-sensing-skills
+
+Bộ skill cho Claude Code (và các agent theo chuẩn Agent Skills) để làm dự án nghiên cứu viễn thám từ ý tưởng tới bài viết. Nó dùng cho mọi loại cảm biến và phương pháp, vì phần riêng của từng dự án nằm trong hồ sơ dự án và các gói kiến thức.
+
+## Trạng thái (v0.1.0)
+
+| Phần | Trạng thái |
+|---|---|
+| Khung plugin, hook | Đã viết: `.claude-plugin/`, `hooks/hooks.json` (in trạng thái đầu phiên, chặn sửa file được bảo vệ) |
+| Lõi: `rs-setup`, `rs-exp`, `rs-track`, `rs-log`, `rs-ask` | Đã viết, có script và 20 bài test tự động |
+| `rs-research`, `rs-plan`, `rs-data`, `rs-write` | Mới có phạm vi và hợp đồng file (`rs-plan` có mẫu protocol tạm) |
+| `rs-sensor`, `rs-method`, `rs-ref`, `rs-stack`, `rs-valid`, `rs-map`, `rs-diag` | Mới có phạm vi và hợp đồng file, chưa có gói kiến thức |
+
+Nội dung SKILL.md viết bằng tiếng Anh. Script chỉ cần thư viện chuẩn Python 3.8+ (dùng PyYAML nếu có, matplotlib để vẽ biểu đồ).
+
+## Cài đặt
+
+```
+/plugin marketplace add <đường dẫn hoặc repo git của thư mục này>
+/plugin install remote-sensing-skills@remote-sensing-skills
+```
+
+Sau đó trong thư mục dự án: `/rs-setup`. Chạy test của bộ skill: `python -m unittest discover -s tests`.
+
+## Hai tầng skill
+
+**Tầng 1: skill chính.** Giữ quy trình: làm gì, theo thứ tự nào, dừng ở đâu, ghi ra file gì.
+
+| Skill | Dùng khi | Ai gọi | Ghi ra |
+|---|---|---|---|
+| `rs-research` | Có ý tưởng, cần tìm tài liệu, dữ liệu, phương pháp | Bạn và agent | `docs/research/` |
+| `rs-setup` | Tạo project | Chỉ bạn | `.rs/`, khung thư mục, hook, `CLAUDE.md` |
+| `rs-plan` | Chốt kế hoạch nghiên cứu | Chỉ bạn | `docs/protocol.md` (được khóa) |
+| `rs-data` | Chuẩn bị dữ liệu ảnh và dữ liệu tham chiếu | Bạn và agent | `data/manifest.json`, `docs/data-card.md` |
+| `rs-exp` | Chạy một thí nghiệm hoặc một lần xử lý | Bạn và agent | `experiments/NNN/`, sổ cái, báo cáo |
+| `rs-ask` | Hỏi tiến độ, việc tiếp theo, kết quả, lý do | Bạn và agent | Không ghi gì (chỉ đọc) |
+| `rs-log` | Ghi chú, tổng kết định kỳ | Bạn và agent | `journal/` |
+| `rs-write` | Viết bài | Chỉ bạn | `paper/claims.md` |
+
+**Tầng 2: skill chuyên môn.** Giữ kiến thức: làm việc đó thế nào cho đúng. Agent tự dùng, và chúng không hiện trong danh sách lệnh.
+
+| Skill | Phụ trách |
+|---|---|
+| `rs-sensor` | Kiến thức theo loại dữ liệu, dạng gói |
+| `rs-method` | Kiến thức theo loại phương pháp, dạng gói |
+| `rs-ref` | Dữ liệu tham chiếu: đo thực địa, nhãn, bản đồ có sẵn, lấy mẫu |
+| `rs-stack` | Đăng ký ảnh, lưới chung, ghép đa nguồn và đa thời gian |
+| `rs-valid` | Tách dữ liệu hiệu chỉnh và kiểm chứng, metric, độ chính xác bản đồ |
+| `rs-map` | Tạo sản phẩm trên vùng lớn: cắt ô, ghép, định dạng, siêu dữ liệu |
+| `rs-track` | Sổ cái, bảng và biểu đồ theo tham số |
+| `rs-diag` | Chẩn đoán kết quả bất thường |
+
+## Luồng hoạt động
+
+```
+ý tưởng
+   │
+rs-research ─► rs-setup ─► rs-plan ─► rs-data ─► ┌─ rs-exp ◄──► rs-diag ─┐ ─► rs-write
+(phương án)   (project)   (khóa      (dữ liệu)   └────── vòng lặp ───────┘
+                           kế hoạch)                      │
+                                              sổ cái + bảng + biểu đồ
+
+rs-log : mọi skill ghi vào journal/ · tổng kết sau mỗi 5–10 lần chạy
+rs-ask : gọi bất cứ lúc nào · bắt đầu mỗi phiên làm việc
+```
+
+Skill chính dùng skill chuyên môn như sau:
+
+```
+rs-research ─► rs-sensor · rs-method
+rs-data     ─► rs-sensor · rs-ref · rs-stack · rs-valid
+rs-exp      ─► rs-method · rs-track · rs-valid · rs-map · rs-diag
+rs-ask      ─► rs-track · rs-diag
+rs-write    ─► rs-valid · rs-map
+```
+
+## Gói kiến thức
+
+Mỗi gói là một file trong `references/`, có cùng cấu trúc, và chỉ được nạp khi có tên trong hồ sơ dự án.
+
+| `rs-sensor` | `rs-method` |
+|---|---|
+| SAR (cường độ, phân cực, giao thoa) | Deep learning |
+| Đa phổ | Mô hình nền |
+| Siêu phổ | ML cổ điển |
+| Nhiệt | Chỉ số và phân ngưỡng |
+| LiDAR | Mô hình vật lý, bán thực nghiệm |
+| UAV, ảnh hàng không | Chuỗi thời gian |
+| DEM và địa hình | Phát hiện thay đổi |
+| Vi sóng thụ động, đo cao, khí quyển | Phát hiện đối tượng |
+| Mẫu để thêm cảm biến mới | InSAR, khôi phục ảnh, mẫu để thêm |
+
+## Hồ sơ dự án
+
+Giá trị trong file dùng tiếng Anh để script kiểm tra được; định nghĩa đầy đủ ở `skills/rs-setup/references/profile.md`.
+
+```yaml
+# .rs/config.yaml
+sensors:      [sar, multispectral]
+methods:      [deep-learning]
+task:         segmentation     # classification | segmentation | detection | change | regression | deformation | restoration | retrieval | other
+goal:         method           # method | application | data-product
+data_mode:    self-prepared    # self-prepared | public-benchmark | cloud
+temporal:     series           # single | bi | series
+has_learning: true
+aoi, crs, paths, compute: ...
+track:                         # metric chính, độ nhiễu, chu kỳ tổng kết
+  primary_metric: miou
+  noise: {}
+  summary_every: 5
+```
+
+Các skill rẽ nhánh theo hồ sơ. Ví dụ, `goal: application` làm bước tạo bản đồ và đánh giá độ chính xác bản đồ trở thành bắt buộc, còn `data_mode: public-benchmark` buộc giữ cách chia chính thức.
+
+## Cấu trúc project
+
+```
+my-project/
+├── CLAUDE.md                 # quy ước code, nhắc bắt đầu phiên bằng /rs-ask
+├── .rs/
+│   ├── config.yaml           # hồ sơ dự án
+│   ├── state.yaml            # giai đoạn, protocol đã khóa, tập test đã mở chưa
+│   └── bin/                  # rs_check, rs_state, rs_run, rs_ledger, rs_journal, rs_status, rs_query
+├── docs/
+│   ├── research/             # ý tưởng, tài liệu, phương án
+│   ├── protocol.md           # câu hỏi, metric, kế hoạch có mã (H1, B1, A1)
+│   └── data-card.md
+├── configs/                  # data/ · method/ · exp/ (mọi tham số nằm ở đây)
+├── src/rsproj/               # data/ · methods/ · validation/ · viz/
+├── scripts/                  # preprocess, run, evaluate, predict
+├── notebooks/                # explore/ · analysis/ · figures/
+├── tests/
+├── data/
+│   ├── raw/                  # chỉ thêm, không sửa
+│   ├── proc/ · stack/ · ref/
+│   ├── manifest.json
+│   └── split.json
+├── experiments/
+│   ├── ledger.csv            # tạo lại từ các thư mục lần chạy
+│   ├── REPORT.md             # bảng và biểu đồ theo tham số
+│   ├── figures/
+│   └── 007-tên/              # config.yaml, run.json, metrics.json, log.txt, eval/
+├── products/                 # bản đồ và sản phẩm đầu ra
+├── journal/
+│   ├── INDEX.md              # câu hỏi mở, quyết định, ngõ cụt, bài học (tạo tự động)
+│   └── 2026-11-12.md
+└── paper/                    # claims.md, figures/
+```
+
+## Hai loại sổ
+
+| | Sổ cái thí nghiệm | Nhật ký nghiên cứu |
+|---|---|---|
+| Trả lời | Đổi gì thì kết quả ra sao | Vì sao thử, rút ra điều gì |
+| Dạng | Bảng, biểu đồ | Văn bản theo ngày |
+| Ai ghi | Script, từ kết quả từng lần chạy | Mọi skill, và bạn qua `/rs-log` |
+| Nội dung | Lần chạy cha, tham số đổi, giá trị cũ và mới, metric, chênh lệch, giờ máy | Làm gì, quan sát, quyết định, việc tiếp theo |
+
+## Quy tắc chung
+
+- **Skill chính giữ quy trình, skill chuyên môn giữ kiến thức.** Mỗi kiến thức chỉ nằm ở một nơi.
+- **Mỗi bước ghi ra file, bước sau dừng nếu thiếu file của bước trước.** Việc kiểm tra do `rs_check.py` làm.
+- **Số liệu đến từ script.** Agent không tự tính hay tự tổng hợp bảng.
+- **Mỗi lần chạy có lần chạy cha và đổi một tham số.** Ngoại lệ có nhãn: quét một tham số (`sweep`), thay đổi gộp (`bundle`), lặp lại để đo nhiễu (`repeat`), chạy thăm dò (`probe`).
+- **Thay đổi nhỏ hơn độ nhiễu giữa các lần lặp không tính là cải thiện.** Sổ cái ghi `within-noise`.
+- **Dữ liệu kiểm chứng độc lập với dữ liệu hiệu chỉnh.** Tập test chỉ mở một lần, do bạn duyệt (`rs_state.py open-test`).
+- **Protocol đã khóa thì muốn đổi phải ghi lý do vào nhật ký** (`rs_state.py unlock-protocol --reason`).
+- **Nhật ký chỉ ghi thêm, không sửa.**
+- **Việc tốn kém hoặc không quay lại được thì agent dừng lại hỏi bạn.**
+- **`rs-research` chỉ trích dẫn tài liệu đã thực sự mở được.**
+- **Mọi câu trả lời của `rs-ask` dẫn nguồn và ghi rõ là ghi nhận, suy luận hay kiến thức chung.**
+
+Hook `rs_guard.py` chặn agent sửa trực tiếp: file đã có trong `data/raw/`, `journal/`, `.rs/state.yaml`, `.rs/bin/`, `run.json` và `metrics.json` của các lần chạy, sổ cái và báo cáo, và `docs/protocol.md` khi đang khóa. Với lệnh Bash, việc kiểm tra là phỏng đoán theo cú pháp, nên chỉ là rào chắn chống nhầm lẫn chứ không phải cơ chế bảo mật.
+
+## Repo của bộ skill
+
+```
+remote-sensing-skills/
+├── .claude-plugin/           # plugin.json, marketplace.json
+├── hooks/                    # hooks.json, rs_guard.py, session_start.py
+├── skills/
+│   ├── rs-research/  rs-setup/  rs-plan/  rs-data/
+│   ├── rs-exp/       rs-ask/    rs-log/   rs-write/
+│   ├── rs-sensor/    rs-method/ rs-ref/   rs-stack/
+│   └── rs-valid/     rs-map/    rs-track/ rs-diag/
+│       └── mỗi skill: SKILL.md · references/ · scripts/ · assets/
+├── evals/                    # câu lệnh thử cho từng skill
+├── tests/                    # test_core.py, fixtures/
+└── README.md · LICENSE · CHANGELOG.md
+```
+
+Script chạy trong dự án nằm ở thư mục `scripts/` của skill sở hữu nó, và `rs_init.py` chép chúng vào `.rs/bin/` của dự án.
+
+## Thứ tự xây dựng
+
+1. **Lõi**: `rs-setup`, `rs-exp`, `rs-track`, `rs-log`, `rs-ask`. *(xong ở v0.1.0)*
+2. **Đầu vào**: `rs-research`, `rs-plan`.
+3. **Dữ liệu và kiểm chứng**: `rs-data`, `rs-valid`, `rs-ref`, `rs-stack`, cùng các gói cảm biến và phương pháp đầu tiên.
+4. **Đầu ra**: `rs-diag`, `rs-map`, `rs-write`.
+
+## Điều chưa chắc chắn
+
+- Script của lõi đã chạy qua test tự động, nhưng các skill chưa được dùng trong một dự án thật với agent.
+- Chưa kiểm chứng trong Claude Code: trường frontmatter `disable-model-invocation` và `user-invocable` có cho đúng hành vi "chỉ bạn gọi" và "ẩn khỏi danh sách lệnh" không; hook SessionStart có đưa trạng thái vào bối cảnh như mong đợi không; skill chính có tự gọi skill chuyên môn ổn định không.
+- Ngưỡng nhiễu mặc định (2 × độ lệch chuẩn) là quy ước, không phải kiểm định thống kê.
+- Các gói kiến thức cần được đối chiếu với tài liệu chính thức và được dùng thật trước khi coi là đáng tin.

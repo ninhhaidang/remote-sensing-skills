@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Read and change project state (.rs/state.yaml). The only way state changes.
+
+Usage:
+  python .rs/bin/rs_state.py show
+  python .rs/bin/rs_state.py set-stage <research|setup|plan|data|exp|write>
+  python .rs/bin/rs_state.py lock-protocol
+  python .rs/bin/rs_state.py unlock-protocol --reason "why the locked plan must change"
+  python .rs/bin/rs_state.py open-test --run NNN --approved-by "Name"
+
+Moving the stage forward runs rs_check for the new stage first.
+Every lock, unlock and test opening is written to the journal.
+"""
+import argparse
+import sys
+from pathlib import Path
+
+_here = Path(__file__).resolve().parent
+sys.path.insert(0, str(_here))
+if not (_here / "rslib.py").exists():
+    sys.path.insert(0, str(_here.parents[1] / "rs-setup" / "scripts"))
+import rslib  # noqa: E402
+import rs_check  # noqa: E402
+
+STAGE_CHECK = {"data": "data", "exp": "exp", "write": "write"}
+
+
+def print_findings(F):
+    for l, m, f in F.items:
+        if l != "ok":
+            print("  [%s] %s%s" % (l, m, ("  → %s" % f) if f else ""))
+
+
+def cmd_show(root, a):
+    state = rslib.load_state(root)
+    for k, v in state.items():
+        print("%-20s %s" % (k + ":", rslib.fmt(v)))
+    return 0
+
+
+def cmd_set_stage(root, a):
+    state = rslib.load_state(root)
+    cur = state.get("stage", "setup")
+    new = a.stage
+    if rslib.STAGES.index(new) > rslib.STAGES.index(cur) and new in STAGE_CHECK:
+        F = rs_check.run_checks(root, STAGE_CHECK[new])
+        if F.blocked:
+            print("cannot move to stage '%s'; missing:" % new)
+            print_findings(F)
+            return 1
+    rslib.update_state(root, stage=new)
+    rslib.append_journal(root, "note", "Stage changed: %s → %s." % (cur, new))
+    print("stage: %s → %s" % (cur, new))
+    return 0
+
+
+def cmd_lock(root, a):
+    p = rslib.protocol_path(root)
+    if not p.exists():
+        raise rslib.RSError("docs/protocol.md does not exist; write it in /rs-plan first")
+    codes = rslib.protocol_codes(root)
+    if not codes:
+        raise rslib.RSError("docs/protocol.md has no plan codes (H1, B1, A1, ...)")
+    state = rslib.load_state(root)
+    digest = rslib.sha256_file(p)
+    if state.get("protocol_locked") and state.get("protocol_sha256") == digest:
+        print("protocol already locked and unchanged")
+        return 0
+    if state.get("protocol_locked"):
+        raise rslib.RSError("protocol is locked but the file changed. Run unlock-protocol --reason "
+                            "first so the change is recorded, then lock again")
+    upd = dict(protocol_locked=True, protocol_sha256=digest, protocol_locked_at=rslib.now_iso())
+    stage = state.get("stage", "setup")
+    if rslib.STAGES.index(stage) < rslib.STAGES.index("data"):
+        upd["stage"] = "data"
+    rslib.update_state(root, **upd)
+    rslib.append_journal(root, "protocol", "Protocol locked (sha256 %s…). Codes: %s." % (
+        digest[:12], ", ".join(codes)))
+    print("protocol locked (sha256 %s…); codes: %s" % (digest[:12], ", ".join(codes)))
+    if "stage" in upd:
+        print("stage: %s → data" % stage)
+    return 0
+
+
+def cmd_unlock(root, a):
+    reason = (a.reason or "").strip()
+    if len(reason) < 10:
+        raise rslib.RSError("--reason is required (at least a full sentence)")
+    state = rslib.load_state(root)
+    if not state.get("protocol_locked"):
+        print("protocol is not locked")
+        return 0
+    did = rslib.append_journal(root, "decision", "Protocol unlocked for amendment "
+                               "(was sha256 %s…). Reason: %s" % (
+                                   str(state.get("protocol_sha256"))[:12], reason),
+                               refs=["protocol"])
+    rslib.update_state(root, protocol_locked=False)
+    print("protocol unlocked (%s). Edit docs/protocol.md, then run lock-protocol." % did)
+    return 0
+
+
+def cmd_open_test(root, a):
+    who = (a.approved_by or "").strip()
+    if not who:
+        raise rslib.RSError("--approved-by is required: the user must approve opening the test set")
+    F = rs_check.run_checks(root, "test", a.run)
+    if F.blocked:
+        print("cannot open the test set; missing:")
+        print_findings(F)
+        return 1
+    d = rslib.resolve_run(root, a.run)
+    rid = d.name[:3]
+    rslib.update_state(root, test_opened=True, test_opened_at=rslib.now_iso(),
+                       test_opened_run=d.name, test_approved_by=who)
+    rslib.append_journal(root, "test", "Test set opened for run %s, approved by %s. "
+                         "This is the only test evaluation." % (d.name, who), refs=[rid])
+    print("test set opened for %s (approved by %s)." % (d.name, who))
+    print("Evaluate this run on the test split once and write "
+          "experiments/%s/test_metrics.json with \"split\": \"test\"." % d.name)
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--root")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("show")
+    s = sub.add_parser("set-stage")
+    s.add_argument("stage", choices=rslib.STAGES)
+    sub.add_parser("lock-protocol")
+    s = sub.add_parser("unlock-protocol")
+    s.add_argument("--reason", required=True)
+    s = sub.add_parser("open-test")
+    s.add_argument("--run", required=True)
+    s.add_argument("--approved-by", required=True)
+    a = ap.parse_args()
+    root = rslib.find_root(a.root)
+    return {"show": cmd_show, "set-stage": cmd_set_stage, "lock-protocol": cmd_lock,
+            "unlock-protocol": cmd_unlock, "open-test": cmd_open_test}[a.cmd](root, a)
+
+
+if __name__ == "__main__":
+    rslib.cli(main)
