@@ -60,7 +60,8 @@ class Skills(unittest.TestCase):
             self.assertFalse(extra, "%s ships %s" % (d.name, extra))
 
     def test_local_links_resolve(self):
-        for f in list(SKILLS.rglob("*.md")) + [REPO / "README.md", REPO / "evals" / "README.md"]:
+        for f in list(SKILLS.rglob("*.md")) + list((REPO / "docs").glob("*.md")) + [
+                REPO / "README.md", REPO / "README.vi.md", REPO / "evals" / "README.md"]:
             for target in re.findall(r"\]\(([^)#]+)\)", f.read_text(encoding="utf-8")):
                 if not target.startswith(("http", "<")):
                     self.assertTrue((f.parent / target).exists(), "%s -> %s" % (f, target))
