@@ -1,7 +1,11 @@
 ---
 name: rs-track
-description: Knowledge for the experiment ledger of an rs project — how ledger.csv, REPORT.md and per-parameter figures are built from run folders, how the noise floor and verdicts (better, worse, within-noise, no-noise-estimate) are decided, and how to present comparisons. Use whenever reading, rebuilding or explaining experiment results, run comparisons or parameter effects.
+description: Knowledge for the experiment ledger of an rs project — how ledger.csv, REPORT.md and per-parameter figures are built from run folders, how the noise floor and verdicts (better, worse, within-noise, no-noise-estimate) are decided, and how to present comparisons. Use whenever reading, rebuilding or explaining experiment results, run comparisons or parameter effects. For choosing metrics, designing splits or assessing a map, use rs-valid.
 user-invocable: false
+compatibility: Needs a project created by /rs-setup (.rs/) and Python 3.8+; scripts use the standard library only. Figures need matplotlib.
+metadata:
+  version: "1.0"
+  last-reviewed: "2026-11-12"
 ---
 
 # rs-track: ledger, tables, figures

@@ -2,6 +2,9 @@
 name: rs-ref
 description: Knowledge on reference data for remote sensing — field measurements, labels made by image interpretation, existing maps used as reference, matching reference to imagery in space and time, sampling design and label uncertainty. Use when collecting, labelling, importing, cleaning or judging reference data or training labels.
 user-invocable: false
+metadata:
+  version: "1.0"
+  last-reviewed: "2026-11-12"
 ---
 
 # rs-ref: reference data

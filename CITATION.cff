@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use these skills in research, please cite them as below."
+title: "remote-sensing-skills: agent skills for remote sensing research projects"
+type: software
+authors:
+  - family-names: "Ninh"
+    given-names: "Hai Dang"
+version: "0.4.0"
+date-released: "2026-11-12"
+license: MIT
+repository-code: "https://github.com/ninhhaidang/remote-sensing-skills"
+keywords:
+  - remote sensing
+  - earth observation
+  - reproducible research
+  - agent skills

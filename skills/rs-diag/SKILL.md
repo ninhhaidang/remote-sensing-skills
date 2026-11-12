@@ -1,7 +1,10 @@
 ---
 name: rs-diag
-description: Ordered checklist for diagnosing unexpected remote sensing experiment results — failed runs, NaNs, metrics at chance level, sudden drops, results too good to be true, validation and test disagreeing — covering leakage, misregistration, label errors, normalisation, nodata, class imbalance and training failures. Use when a run's result is surprising or a run failed, before interpreting it or trying a fix.
+description: Ordered checklist for diagnosing unexpected remote sensing experiment results — failed runs, NaNs, metrics at chance level, sudden drops, results too good to be true, validation and test disagreeing — covering leakage, misregistration, label errors, normalisation, nodata, class imbalance and training failures. Use when a run's result is surprising or a run failed, before interpreting it or trying a fix. It only reads and reports; the fix is a new run through rs-exp.
 user-invocable: false
+metadata:
+  version: "1.0"
+  last-reviewed: "2026-11-12"
 ---
 
 # rs-diag: find the cause before changing anything

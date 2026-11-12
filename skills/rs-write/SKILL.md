@@ -3,6 +3,9 @@ name: rs-write
 description: Write the paper from recorded results — a claims list where every claim is tied to run ids, verdicts, the test result or map accuracy, then tables, figures and text. Use only when the user asks to write the paper, a results section or the claims list.
 disable-model-invocation: true
 argument-hint: "[claims | section name]"
+metadata:
+  version: "1.0"
+  last-reviewed: "2026-11-12"
 ---
 
 # rs-write: claims first, then text

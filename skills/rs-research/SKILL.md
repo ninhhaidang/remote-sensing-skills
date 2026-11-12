@@ -2,6 +2,10 @@
 name: rs-research
 description: Turn a remote sensing research idea into options — clarify the idea, search literature, datasets and methods, and write cited notes plus 2–3 candidate approaches to docs/research/. Use when the user has an idea and needs related work, data sources or candidate methods, before or after the project is set up.
 argument-hint: "[idea or topic]"
+compatibility: Web search and fetch tools for the literature search; rs_cite.py needs Python 3.8+ and network access to api.crossref.org.
+metadata:
+  version: "1.0"
+  last-reviewed: "2026-11-12"
 ---
 
 # rs-research: from idea to options

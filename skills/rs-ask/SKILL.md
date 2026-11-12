@@ -2,6 +2,10 @@
 name: rs-ask
 description: Answer questions about an rs project without changing anything — where it stands, what to do next, which run is best, what a parameter did, why a run was made, what was decided — always with sources and labelled as recorded, inferred or general knowledge. Use at the start of every session in a project with .rs/, and whenever the user asks about progress, results, runs, history or next steps.
 argument-hint: "[question]"
+compatibility: Needs a project created by /rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
+metadata:
+  version: "1.0"
+  last-reviewed: "2026-11-12"
 ---
 
 # rs-ask: read-only answers with sources

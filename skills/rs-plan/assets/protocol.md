@@ -34,6 +34,8 @@ Sensors, dates, AOI, reference data and its source. Link `docs/data-card.md` onc
   `track.primary_metric` in `.rs/config.yaml`.
 - Secondary: ...
 - Noise: how run-to-run noise is estimated (repeats of the baseline, number of seeds).
+- Smallest effect that matters: <value in units of the primary metric>, because <reason>. If the
+  noise floor turns out larger than this, the plan is revised before tuning starts.
 
 ## 6. Plan
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.0 — 2026-11-12
+
+Repository discipline, after reading k-dense-ai/scientific-agent-skills.
+
+- CI: `.github/workflows/tests.yml` runs the test suite on push and pull request.
+- `tests/test_contract.py`: frontmatter of every skill (name matches directory, allowed fields,
+  version, review date, length), standard directories only, local links, no personal paths,
+  scripts parse and are installed, every known pack exists, JSON and CSV examples in the docs
+  work, versions agree across plugin.json, marketplace.json, CHANGELOG, README and CITATION.cff.
+- Every skill has `metadata.version` and `metadata.last-reviewed`; script-bearing skills state
+  `compatibility`. Bump a skill's version when its instructions change.
+- rs-plan: the smallest effect that matters is written in the protocol and compared with the
+  noise floor before tuning. rs-exp: what seeds and repeats on one split do not show.
+- Skill descriptions name the neighbouring skill for rs-valid/rs-track and rs-diag/rs-exp.
+- README no longer claims Agent Skills conformance: three Claude Code frontmatter fields are
+  kept on purpose. `CITATION.cff` added.
+
 ## 0.3.0 — 2026-11-12
 
 Verification pass, and ideas taken from other published remote sensing skills.

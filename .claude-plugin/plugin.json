@@ -1,9 +1,9 @@
 {
   "name": "remote-sensing-skills",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Skills for running remote sensing research projects from idea to paper: research notes, protocol, data preparation, experiment runs with a parent/one-change ledger, journal, validation and map accuracy, sensor and method knowledge packs, and writing.",
   "author": {
-    "name": "Hai Dang"
+    "name": "Ninh Hai Dang"
   },
   "homepage": "https://github.com/ninhhaidang/remote-sensing-skills",
   "repository": "https://github.com/ninhhaidang/remote-sensing-skills",

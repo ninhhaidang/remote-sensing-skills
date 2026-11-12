@@ -3,6 +3,10 @@ name: rs-setup
 description: Create a remote sensing research project — folder skeleton, project profile (.rs/config.yaml), state, journal, experiment ledger, runtime scripts in .rs/bin and CLAUDE.md. Use only when the user asks to set up, initialise or scaffold an rs project.
 disable-model-invocation: true
 argument-hint: "[project folder]"
+compatibility: Python 3.8+; scripts use the standard library only (PyYAML and matplotlib are used when installed).
+metadata:
+  version: "1.0"
+  last-reviewed: "2026-11-12"
 ---
 
 # rs-setup: create the project

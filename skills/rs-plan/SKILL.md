@@ -3,6 +3,9 @@ name: rs-plan
 description: Write and lock the research protocol docs/protocol.md — questions, hypotheses, validation design, primary metric and the coded plan (B#, H#, A#). Use only when the user asks to plan the study, lock the protocol or amend a locked one.
 disable-model-invocation: true
 argument-hint: "[amend]"
+metadata:
+  version: "1.0"
+  last-reviewed: "2026-11-12"
 ---
 
 # rs-plan: write and lock the protocol
@@ -30,7 +33,7 @@ is locked. All commands are `python .rs/bin/<script>` from the project root.
    | Hypotheses | at most two main ones. For each: the result that would support it, the result that would reject it (in terms of the primary metric and the noise floor), and the **anti-claim**: the dull explanation a reviewer will offer instead (more parameters, more data, longer training, a leak, a seasonal effect) and the run that rules it out |
    | Data and reference | sensors, dates, AOI, reference data and its source |
    | Validation design | how calibration, validation and test stay independent; the unit of the split (block, scene, site, year); when the test set opens |
-   | Metrics | exactly one primary metric and its direction; secondary metrics; how noise is estimated (repeats of the baseline, or seeds per run) |
+   | Metrics | exactly one primary metric and its direction; secondary metrics; how noise is estimated (repeats of the baseline, or seeds per run); the **smallest effect that matters** in units of the primary metric, and why (a published gap, an operational requirement) |
    | Plan | coded items; expected compute per run |
    | Compute and stopping | budget; when a line of work stops (e.g. two `within-noise` results in a row) |
 
@@ -60,6 +63,25 @@ is locked. All commands are `python .rs/bin/<script>` from the project root.
    `rs_state.py lock-protocol` (stage becomes `data`) and `rs_check.py data` must print `READY`.
 
 8. **Hand over.** Name the codes, the primary metric, and the next step: `/rs-data`.
+
+## Can the plan detect what it is looking for?
+
+A difference smaller than the noise floor ends as `within-noise`, so the plan can only answer
+the question if the noise floor is below the smallest effect that matters.
+
+- Before any run exists the noise is unknown. Write the smallest effect that matters in the
+  protocol anyway, and make the first step after the baseline a noise estimate: at least three
+  `repeat` runs of the baseline, more when runs are cheap. Two repeats give a very rough estimate.
+- Once `rs_status.py` shows a noise floor, compare it with the smallest effect that matters.
+  If the floor is larger, say so before tuning anything. The options are: more seeds per run
+  (the mean of several seeds varies less; then estimate noise from repeats of such runs), a
+  larger or less clustered validation set, removing sources of randomness that are not part of
+  the method, or stating that the question cannot be answered within the budget.
+- Do not shrink the smallest effect that matters after seeing results, and do not set
+  `track.noise` by hand to make a difference count.
+
+The factor of two in the noise floor is a convention, not a significance test (rs-track). Seeds
+and repeats on one split measure training randomness only; see rs-exp, *What repeats do not show*.
 
 ## Amending a locked protocol
 

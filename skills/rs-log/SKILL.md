@@ -2,6 +2,10 @@
 name: rs-log
 description: Write to the append-only research journal of an rs project — notes, questions, answers, decisions, dead ends, lessons — and write the periodic summary after every 5–10 finished runs. Use when the user wants to note, record, log or summarise something, when a decision or dead end happens during other work, or when a script says a journal summary is due.
 argument-hint: "[note text | summary]"
+compatibility: Needs a project created by /rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
+metadata:
+  version: "1.0"
+  last-reviewed: "2026-11-12"
 ---
 
 # rs-log: research journal

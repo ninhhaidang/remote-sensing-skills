@@ -2,6 +2,10 @@
 name: rs-exp
 description: Run one experiment or processing run in an rs project — pick the parent run and the single parameter to change, create the run with rs_run.py, execute it, record metrics, rebuild the ledger and report the verdict against the noise floor. Use when the user wants to run, try, test, tune, ablate, sweep or re-run something in a project that has .rs/.
 argument-hint: "[what to try, e.g. 'lr 3e-4 on top of 012' or 'baseline B1']"
+compatibility: Needs a project created by /rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
+metadata:
+  version: "1.0"
+  last-reviewed: "2026-11-12"
 ---
 
 # rs-exp: one run, one change
@@ -44,6 +48,18 @@ run; say so and make it a `bundle` with a why.
 Noise first: if the ledger has no noise estimate yet (`rs_status.py` says so), propose a `repeat`
 of the baseline or running with several seeds before tuning anything. Without it every comparison
 ends as `no-noise-estimate`.
+
+### What repeats do not show
+
+Seeds and `repeat` runs on the same data split measure how much training randomness moves the
+metric. They are not independent samples of the data: every one of them is scored on the same
+validation units. So a `better` verdict says the change helps *on this split*, beyond training
+noise. It does not say the change will hold in another region or year; that needs a held-out
+region or year, or blocked cross-validation folds (rs-valid). Likewise, many pixels or patches
+from a few scenes are not many independent observations.
+
+When comparing alternatives, give them the same parent, seeds, code state and hardware, so the
+change under test is the only difference.
 
 ## Create
 
