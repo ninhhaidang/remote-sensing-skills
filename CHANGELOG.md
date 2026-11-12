@@ -39,7 +39,9 @@ Projects created with an earlier version: run `rs_init.py --root . --refresh-bin
   the Sentinel-1B failure and the Sentinel-1C dates. The GRD speckle-filter order is a
   convention (filtered before geocoding in the SNAP workflow, after it in some operational
   chains), so the pack now says to choose one and record it. The other pack statements come from
-  the review and general knowledge and are not checked against provider documents.
+  the review and general knowledge, except the SMAP/SMOS pass times, the overpass times of OCO-2,
+  TROPOMI, IASI and GOME-2, the Copernicus DEM datum, the FABDEM licence and MERIT's scope, which
+  were checked against NASA, ESA and published sources; the rest are not checked.
 
 ## 0.4.0 — 2026-11-12
 

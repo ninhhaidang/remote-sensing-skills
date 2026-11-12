@@ -80,6 +80,6 @@ Links resolved on 2026-11-12. Read these for current product versions, flags and
 
 ## Review status
 
-Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
-sections above was checked against provider documentation. Everything else is general knowledge:
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. Only some statements were checked against
+provider or published sources. Confirmed against the Earth Engine catalogue and Hawker et al. (2022): the Copernicus DEM vertical datum, FABDEM's CC BY-NC-SA licence, and that MERIT does not remove buildings. Everything else is general knowledge:
 confirm values in the product's own documentation before relying on them.

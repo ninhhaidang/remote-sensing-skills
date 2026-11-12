@@ -89,6 +89,6 @@ Links resolved on 2026-11-12. Read these for current product versions, flags and
 
 ## Review status
 
-Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. No statement in the
-sections above was checked against provider documentation. Everything else is general knowledge:
+Reviewed 2026-11-12. References checked against CrossRef with `rs_cite.py`. Only some statements were checked against
+provider or published sources. Confirmed against NASA, ESA and EUMETSAT-derived sources: the overpass times of OCO-2, TROPOMI, IASI and GOME-2. Everything else is general knowledge:
 confirm values in the product's own documentation before relying on them.
