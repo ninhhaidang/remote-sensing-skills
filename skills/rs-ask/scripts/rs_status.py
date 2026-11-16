@@ -94,8 +94,8 @@ def main():
     locked, ok, pmsg = rslib.protocol_status(root, state)
     L = []
     L.append("[recorded] project %s — %s, goal %s; sensors %s; methods %s (.rs/config.yaml)" % (
-        cfg.get("name"), cfg.get("task"), cfg.get("goal"), ", ".join(cfg.get("sensors") or []),
-        ", ".join(cfg.get("methods") or [])))
+        cfg.get("name"), cfg.get("task"), cfg.get("goal") or "not set", ", ".join(cfg.get("sensors") or []),
+        ", ".join(cfg.get("methods") or []) or "not set"))
     L.append("[recorded] stage %s; protocol %s; test set %s (.rs/state.yaml)" % (
         state.get("stage"), pmsg if locked else "not locked",
         ("opened for %s" % state.get("test_opened_run")) if state.get("test_opened") else "not opened"))

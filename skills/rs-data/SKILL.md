@@ -3,8 +3,8 @@ name: rs-data
 description: Prepare image data and reference data for an rs project — acquisition, preprocessing, stacking, reference data, the calibration/validation/test split, data/manifest.json and docs/data-card.md. Use when the user needs to download, preprocess, organise, stack or split data in a project that has .rs/.
 argument-hint: "[what to prepare]"
 metadata:
-  version: "1.0"
-  last-reviewed: "2026-11-12"
+  version: "1.1"
+  last-reviewed: "2026-11-16"
 ---
 
 # rs-data: data, manifest, split
@@ -14,17 +14,19 @@ came from. All commands are `python .rs/bin/<script>` from the project root.
 
 ## Before anything
 
-1. `rs_check.py data` must print `READY` (protocol locked, primary metric set). If it is blocked,
-   stop and name `/rs-plan`. Exploring data before the protocol exists is fine in
-   `notebooks/explore/`, but nothing from it enters the manifest.
+1. `rs_check.py data` must print `READY` (protocol locked, primary metric set): the split design
+   comes from the protocol. If it is blocked, say so in plain words and offer to plan the study
+   first (rs-plan). Exploring data before the protocol exists is fine in `notebooks/explore/` and
+   in probes, but nothing from it enters the manifest.
 2. Read `docs/protocol.md` (data and validation sections) and `.rs/config.yaml`.
 3. Read the knowledge you need: the rs-sensor packs named in `sensors`; rs-stack when more than
    one source or date is combined; rs-ref for reference data; rs-valid before splitting.
 
 ## Steps
 
-1. **Plan the acquisition and ask.** List what will be fetched: source, product and level, dates,
-   tiles, estimated size. Ask the user before any download or cloud export; state the size.
+1. **Plan the acquisition.** List what will be fetched: source, product and level, dates, tiles,
+   estimated size. Small downloads (a few GB, free, no quota) go ahead: state the size and start.
+   Ask first for anything larger, paid, quota-limited, or a large cloud export.
 
 2. **Acquire.**
 

@@ -3,8 +3,8 @@ name: rs-map
 description: Knowledge on producing large-area map products from a finished run — tiling with overlap, inference over tiles, seam handling, mosaicking, output formats (Cloud Optimized GeoTIFF), nodata, and the provenance sidecar naming the run that made the product. Use when predicting over a full area, exporting a map, or writing anything to products/.
 user-invocable: false
 metadata:
-  version: "1.1"
-  last-reviewed: "2026-11-12"
+  version: "1.2"
+  last-reviewed: "2026-11-16"
 ---
 
 # rs-map: from a run to a product
@@ -16,7 +16,7 @@ full-area run, and write each version to a new file.
 ## Which run
 
 The final configuration chosen on validation results, normally the run named in
-`rs_state.py open-test`. The map is produced with that run's `config.yaml` and weights, by a
+`/rs-lock test`. The map is produced with that run's `config.yaml` and weights, by a
 script (`scripts/predict.py --run-dir experiments/NNN-slug --out products/...`), never from a
 notebook. Inputs are preprocessed by the same chain as the training data, with the same
 normalisation statistics.

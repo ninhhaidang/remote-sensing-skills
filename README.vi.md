@@ -7,7 +7,7 @@
 
 ## Đây là gì?
 
-Một plugin cho [Claude Code](https://claude.com/claude-code) gồm 16 skill, hướng dẫn agent làm một dự án nghiên cứu viễn thám theo quy trình của người làm nghiên cứu cẩn thận: nghiên cứu tài liệu, lập kế hoạch, chuẩn bị dữ liệu, chạy thí nghiệm, đánh giá, viết bài.
+Một plugin cho [Claude Code](https://claude.com/claude-code) gồm 17 skill, hướng dẫn agent làm một dự án nghiên cứu viễn thám theo quy trình của người làm nghiên cứu cẩn thận: nghiên cứu tài liệu, lập kế hoạch, chuẩn bị dữ liệu, chạy thí nghiệm, đánh giá, viết bài.
 
 Nó không phải bộ công cụ xử lý ảnh. Việc xử lý vẫn do code của bạn và các công cụ quen thuộc (GDAL, SNAP, Earth Engine, PyTorch…) làm. Bộ skill này quản lý **cách làm**: kế hoạch nào đã chốt, mỗi lần chạy khác lần trước ở đâu, kết quả nào vượt được nhiễu, dữ liệu kiểm chứng có bị rò không, và con số nào được phép vào bài.
 
@@ -23,35 +23,24 @@ Không hợp nếu bạn chỉ cần xử lý một cảnh ảnh một lần, ho
 
 ## Có những skill nào?
 
-**Tám skill quy trình**: mỗi skill là một bước, ghi ra file, và dừng nếu bước trước chưa xong.
+Bạn không cần nhớ. Cứ nói điều muốn làm bằng lời của mình: agent tự chọn bước, làm, rồi chuyển sang bước kế. Lệnh duy nhất bạn tự gõ là **`/rs-lock`**, khi chốt một quyết định. Ngoài ra nó chỉ hỏi trước việc tốn kém (lần chạy dài, tải dữ liệu lớn, bản đồ toàn vùng).
 
-| Skill | Làm gì | Ghi ra |
+| Bạn nói kiểu như | Điều xảy ra | Ghi vào |
 |---|---|---|
-| `rs-research` | Từ ý tưởng, tìm tài liệu, dữ liệu, phương pháp; đề xuất 2–3 phương án; soát trích dẫn qua CrossRef | `docs/research/` |
-| `rs-setup` | Tạo project: khung thư mục, hồ sơ dự án, script | `.rs/`, `CLAUDE.md` |
-| `rs-plan` | Viết và khóa kế hoạch: câu hỏi, giả thuyết, metric chính, các lần chạy có mã (B1, H1, A1) | `docs/protocol.md` |
-| `rs-data` | Chuẩn bị dữ liệu ảnh và dữ liệu tham chiếu, chia hiệu chỉnh/kiểm chứng/test | `data/manifest.json`, `data/split.json`, `docs/data-card.md` |
-| `rs-exp` | Chạy một thí nghiệm: một lần chạy, một thay đổi, một kết luận so với nhiễu | `experiments/NNN-tên/`, sổ cái, báo cáo |
-| `rs-log` | Ghi nhật ký (ghi chú, quyết định, ngõ cụt, bài học) và tổng kết định kỳ | `journal/` |
-| `rs-ask` | Trả lời "đang ở đâu, kết quả nào tốt nhất, làm gì tiếp" có dẫn nguồn; không sửa gì | không ghi |
-| `rs-write` | Dựng danh sách luận điểm từ sổ cái, rồi mới viết bài; tự phản biện | `paper/claims.md`, `paper/review.md` |
+| "Tôi muốn lập bản đồ lúa bằng Sentinel-1, người ta đã làm gì?" | Tài liệu, dữ liệu, phương pháp; 2–3 phương án, trích dẫn đã soát | `docs/research/` |
+| "Tạo project ở đây" | Thư mục và hồ sơ. Chỉ hỏi tên, cảm biến và bài toán | `.rs/`, `CLAUDE.md` |
+| "Chạy thử nhanh một U-Net" | Chạy luôn. Khi chưa có kế hoạch, đó là *probe*: để tìm hiểu, không bao giờ được trích vào bài báo | `experiments/NNN-name/` |
+| "Lập kế hoạch nghiêm túc đi" | Bản nháp đầy đủ: câu hỏi, giả thuyết, metric quyết định, các lần chạy có mã; chỗ nào agent tự chọn thì ghi *(proposed)* | `docs/protocol.md` |
+| **`/rs-lock plan`** | Bạn chốt kế hoạch. Ngoài ra `/rs-lock amend <lý do>` để sửa, `/rs-lock test` để mở tập test một lần | `.rs/state.yaml`, nhật ký |
+| "Chuẩn bị dữ liệu" | Ảnh, dữ liệu tham chiếu, chia calibration/validation/test | `data/`, `docs/data-card.md` |
+| "Thử thêm SAR lên baseline" | Một lần chạy, một thay đổi, một verdict so với nhiễu. Các lần lặp baseline để ước nhiễu tự chạy nếu rẻ | thư mục thí nghiệm có README riêng, sổ cái, báo cáo |
+| "Ghi lại là bỏ hướng learning rate" | Một mục nhật ký (quyết định, ngõ cụt, bài học…) | `journal/` |
+| "Đang ở đâu rồi? Làm gì tiếp?" | Trạng thái và bước gợi ý, có nguồn; không sửa gì | — |
+| "Viết phần kết quả" | Danh sách claim gắn với lần chạy trước, rồi văn bản, rồi tự rà soát | `paper/` |
 
-**Tám skill kiến thức**: agent tự nạp khi cần, bạn không phải gọi.
+Phía sau là 9 skill quy trình và 8 skill kiến thức (cảm biến, phương pháp, dữ liệu tham chiếu, ghép ảnh, kiểm chứng, bản đồ, theo dõi, chẩn đoán) tự nạp khi cần. Danh sách ở [docs/reference.md](docs/reference.md). Lệnh như `/rs-exp` vẫn dùng được như phím tắt.
 
-| Skill | Giữ kiến thức về |
-|---|---|
-| `rs-sensor` | 10 loại dữ liệu: SAR, đa phổ, siêu phổ, nhiệt, LiDAR, UAV, DEM, vi sóng thụ động, đo cao, khí quyển. Sản phẩm, chuỗi tiền xử lý, bẫy thường gặp |
-| `rs-method` | 10 họ phương pháp: deep learning, mô hình nền, ML cổ điển, chỉ số và phân ngưỡng, mô hình vật lý, chuỗi thời gian, phát hiện thay đổi, phát hiện đối tượng, InSAR, khôi phục ảnh. Baseline, tham số đáng quét, lỗi thường gặp |
-| `rs-ref` | Dữ liệu tham chiếu: đo thực địa, nhãn, bản đồ có sẵn, thiết kế lấy mẫu |
-| `rs-stack` | Đăng ký ảnh, lưới chung, resample theo loại dữ liệu, ghép đa nguồn, đa thời gian |
-| `rs-valid` | Chia dữ liệu độc lập, chọn metric, độ chính xác bản đồ và ước lượng diện tích |
-| `rs-map` | Tạo bản đồ trên vùng lớn: cắt ô, ghép, định dạng, siêu dữ liệu |
-| `rs-track` | Cách tính sổ cái, ngưỡng nhiễu và verdict, cách trình bày so sánh |
-| `rs-diag` | Danh sách kiểm tra khi kết quả bất thường, làm trước khi sửa |
-
-Gói cảm biến và gói phương pháp chỉ được nạp khi có tên trong hồ sơ dự án, nên agent không đọc thừa.
-
-## Quy trình sử dụng
+## Cách dùng
 
 Cài đặt (cần Claude Code và Python 3.8+; script chỉ dùng thư viện chuẩn):
 
@@ -60,42 +49,30 @@ Cài đặt (cần Claude Code và Python 3.8+; script chỉ dùng thư viện c
 /plugin install remote-sensing-skills@remote-sensing-skills
 ```
 
-Rồi trong thư mục dự án, đi theo thứ tự:
+Rồi mở Claude Code trong thư mục dự án và nói chuyện. Mỗi phiên mở đầu bằng vài dòng trạng thái và một bước gợi ý. Có hai cách bắt đầu:
+
+- **Khám phá trước.** Tạo project và thử ngay. Mọi lần chạy đều được ghi lại, nhưng chạy trước khi có kế hoạch là probe và không bao giờ được tính làm bằng chứng.
+- **Lập kế hoạch trước.** Agent soạn kế hoạch, bạn chốt bằng `/rs-lock plan`, rồi agent chuẩn bị dữ liệu, chạy baseline và các lần chạy có mã. Chỉ những lần này đi vào bài báo.
+
+Phần lớn dự án làm một chút cách thứ nhất rồi chuyển sang cách thứ hai. Mọi thứ agent viết ra đều để người đọc: kế hoạch và data card mở đầu bằng tóm tắt ngắn bằng lời thường, mỗi thư mục thí nghiệm có README nói đã đổi gì, vì sao và kết quả ra sao, `experiments/REPORT.md` mở đầu bằng mục *In short*, và tài liệu viết bằng ngôn ngữ của bạn (`language` trong `.rs/config.yaml`). Probe nào hứa hẹn thì chạy lại theo kế hoạch rồi mới được đưa vào claim. Sau khi nâng cấp plugin, script trong project tự làm mới ở phiên kế tiếp.
+
+### Một phiên làm việc trông như thế nào
+
+Các con số dưới đây lấy từ dữ liệu giả của bộ test (mô hình giả, điểm tổng hợp).
 
 ```text
-rs-research ─► rs-setup ─► rs-plan ─► rs-data ─► ┌─ rs-exp ◄──► rs-diag ─┐ ─► rs-write
- (phương án)   (project)   (khóa      (dữ liệu)   └────── vòng lặp ───────┘     (bài báo)
-                            kế hoạch)
+> đang ở đâu rồi?
+
+  Kế hoạch đã khóa, dữ liệu sẵn sàng, baseline xong với mIoU 0.6993. Nhiễu ước từ 3 lần lặp.
+  Tiếp theo: thử đầu vào SAR (H2). Làm luôn nhé?
+
+> ừ, thử thêm learning rate cao hơn một chút
+
+  Thêm SAR nâng mIoU lên 0.7307 (+0.031 so với baseline), vượt ngưỡng nhiễu [better].
+  Learning rate cao hơn cho 0.6989: chưa đo được tác động [within-noise].
 ```
 
-| Bước | Lệnh | Bạn nhận được | Điều kiện sang bước sau |
-|---|---|---|---|
-| 1 | `/rs-research <ý tưởng>` | Ghi chú có trích dẫn, 2–3 phương án (có thể bỏ qua) | |
-| 2 | `/rs-setup` | Khung project và hồ sơ `.rs/config.yaml` | Hồ sơ hợp lệ |
-| 3 | `/rs-plan` | `docs/protocol.md` có mã kế hoạch | Bạn duyệt, kế hoạch được khóa |
-| 4 | `/rs-data` | Dữ liệu, manifest, cách chia, data card | Đủ file cho thí nghiệm |
-| 5 | `/rs-exp baseline B1` | Lần chạy gốc, sổ cái | Có metric kiểm chứng |
-| 6 | `/rs-exp <thay đổi>`, lặp lại | Mỗi lần: một thay đổi, một verdict | |
-| 7 | `/rs-write` | `paper/claims.md`, rồi bản thảo | Tập test đã mở đúng một lần |
-
-Mọi phiên làm việc bắt đầu bằng `/rs-ask`. Giữa chừng, dùng `/rs-log` để ghi lại quyết định và lý do; sau 5–10 lần chạy nó nhắc bạn tổng kết.
-
-### Vòng thí nghiệm trông như thế nào
-
-Ví dụ dưới đây lấy từ dữ liệu giả của bộ test (mô hình giả, điểm tổng hợp), chỉ để cho thấy công cụ in ra gì.
-
-```text
-> /rs-exp thử thêm đầu vào SAR lên trên baseline
-
-  Created 004-sar (single, H2) from 000-base: data.use_sar: false → true.
-  Finished 004-sar: done; miou 0.7307 (Δ +0.03133 vs 000, better)
-
-> /rs-exp và tăng learning rate một chút
-
-  Finished 005-lr: done; miou 0.6989 (Δ -0.00041 vs 000, within-noise)
-```
-
-`within-noise` nghĩa là "chưa đo được tác động", không phải cải thiện. Ngưỡng nhiễu lấy từ ba lần lặp của baseline:
+"Chưa đo được tác động" không phải cải thiện, kể cả khi con số tăng. Ngưỡng nhiễu lấy từ ba lần lặp của baseline:
 
 ```text
 Noise floor for miou: 0.0012 (2 × std of a difference between two runs, from 3 repeat run(s)).
@@ -105,8 +82,9 @@ Noise floor for miou: 0.0012 (2 × std of a difference between two runs, from 3 
 
 | Rủi ro | Cách xử lý |
 |---|---|
-| Đổi câu hỏi hoặc metric sau khi có kết quả | Kế hoạch và metric chính bị khóa; muốn đổi phải mở khóa kèm lý do, ghi vào nhật ký |
+| Đổi câu hỏi hoặc metric sau khi có kết quả | Bạn khóa kế hoạch và metric chính (`/rs-lock plan`); chỉ bạn sửa được (`/rs-lock amend <lý do>`), lý do ghi vào nhật ký. Agent không tự khóa, mở khóa hay mở tập test được |
 | Không biết thay đổi nào gây ra kết quả | Mỗi lần chạy có lần chạy cha và chỉ đổi một tham số |
+| Lần chạy khám phá bị coi là kết quả | Chạy không có mã kế hoạch là probe; không bao giờ vào danh sách claim |
 | Nhiễu bị coi là cải thiện | Sổ cái so với ngưỡng nhiễu: `better`, `worse` hoặc `within-noise` |
 | Agent tự gõ hoặc làm tròn số | Hook chặn sửa `metrics.json`, sổ cái, báo cáo; số chỉ chép từ đầu ra script |
 | Rò rỉ giữa huấn luyện, kiểm chứng, test | Chia theo khối không gian hoặc thời gian; tập test mở một lần, do bạn duyệt |
@@ -116,9 +94,9 @@ Noise floor for miou: 0.0012 (2 × std of a difference between two runs, from 3 
 
 Hook chặn là rào chống nhầm lẫn, không phải cơ chế bảo mật. Chi tiết: [docs/reference.md](docs/reference.md).
 
-## Trạng thái (v0.5.0)
+## Trạng thái (v0.6.0)
 
-Script và hook có 35 bài test tự động; CI chạy trên Python 3.9 và 3.13. **Chưa skill nào được dùng với agent trên một dự án thật**, và một số hành vi của Claude Code chưa được xác nhận. Nội dung các gói kiến thức phần lớn là kiến thức chung; mỗi gói ghi rõ điều đã được đối chiếu với nguồn ở mục *Review status*. Đọc [docs/limits.md](docs/limits.md) trước khi dựa vào bộ skill cho một bài báo.
+Script và hook có 38 bài test tự động; CI chạy trên Python 3.9 và 3.13. **Chưa skill nào được dùng với agent trên một dự án thật**, và một số hành vi của Claude Code chưa được xác nhận. Nội dung các gói kiến thức phần lớn là kiến thức chung; mỗi gói ghi rõ điều đã được đối chiếu với nguồn ở mục *Review status*. Đọc [docs/limits.md](docs/limits.md) trước khi dựa vào bộ skill cho một bài báo.
 
 ## Trích dẫn và giấy phép
 

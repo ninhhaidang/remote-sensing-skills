@@ -4,8 +4,8 @@ description: Turn a remote sensing research idea into options — clarify the id
 argument-hint: "[idea or topic]"
 compatibility: Web search and fetch tools for the literature search; rs_cite.py needs Python 3.8+ and network access to api.crossref.org.
 metadata:
-  version: "1.0"
-  last-reviewed: "2026-11-12"
+  version: "1.1"
+  last-reviewed: "2026-11-16"
 ---
 
 # rs-research: from idea to options
@@ -18,11 +18,11 @@ did not open is listed as a lead, not a citation.
 
 ## Steps
 
-1. **Clarify the idea.** Read what `docs/research/` already holds. Then ask, in one round, only what
-   is still open: the phenomenon and the quantity to be mapped or measured; region and period; what
-   data the user already has or can get (imagery, field data, compute); what would count as a
-   result (a method that beats a baseline, a map with stated accuracy, a dataset); deadline and
-   venue if any.
+1. **Pin down the idea.** Read what `docs/research/` already holds and what the user said. Work
+   out: the phenomenon and the quantity to be mapped or measured; region and period; what data the
+   user has or can get; what would count as a result; deadline and venue if any. Ask one short
+   question only for what changes the search and cannot be inferred (usually the region or the
+   quantity); for the rest, state your assumption at the top of the notes and go on.
 
 2. **Read the packs.** For each data type and method family in play, read the matching file in the
    rs-sensor and rs-method skills (`references/<pack>.md`). They give the usual products,

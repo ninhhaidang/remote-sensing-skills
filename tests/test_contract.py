@@ -14,8 +14,7 @@ import rs_accuracy  # noqa: E402
 import rs_init  # noqa: E402
 import rslib  # noqa: E402
 
-# The six fields of the Agent Skills specification, plus the three Claude Code fields this plugin
-# relies on for "only the user invokes" and "hidden from the command list".
+# The six fields of the Agent Skills specification, plus the Claude Code fields this plugin uses.
 SPEC = {"name", "description", "license", "compatibility", "allowed-tools", "metadata"}
 CLAUDE_CODE = {"argument-hint", "disable-model-invocation", "user-invocable"}
 

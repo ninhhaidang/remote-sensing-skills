@@ -1,25 +1,51 @@
 ---
 name: rs-ask
-description: Answer questions about an rs project without changing anything — where it stands, what to do next, which run is best, what a parameter did, why a run was made, what was decided — always with sources and labelled as recorded, inferred or general knowledge. Use at the start of every session in a project with .rs/, and whenever the user asks about progress, results, runs, history or next steps.
+description: Answer questions about an rs project without changing anything — where it stands, what to do next, which run is best, what a parameter did, why a run was made, what was decided — with sources, and route requests to the right rs skill so the user never needs to name one. Use at the start of a session in a project with .rs/, whenever the user asks about progress, results, runs, history or next steps, and when they say what they want to do without naming a step.
 argument-hint: "[question]"
 compatibility: Needs a project created by /rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
 metadata:
-  version: "1.0"
-  last-reviewed: "2026-11-12"
+  version: "1.1"
+  last-reviewed: "2026-11-16"
 ---
 
 # rs-ask: read-only answers with sources
 
-This skill never writes, edits, runs experiments or changes state. If answering reveals that
-something should be done, propose it and name the skill (`/rs-exp`, `/rs-log`, …); do not do it.
+This skill never writes, edits, runs experiments or changes state. When the user asks for
+something to be done, hand over to the right skill (see *Routing*) and do it there; when you only
+see that something should be done, propose it in plain words.
 
 All commands are `python .rs/bin/<script>` from the project root.
 
 ## Start of session
 
-Run `rs_status.py` (the SessionStart hook may already have shown `--brief`). Tell the user in 3–6
-lines: stage, best result so far, what is running or blocked, open questions, and the suggested
-next step. Then wait for their question or instruction.
+The SessionStart hook has usually shown `rs_status.py --brief`; run `rs_status.py` only if it
+did not or more detail is needed. Tell the user in 3–5 plain lines: where the project stands, the
+best result so far, anything running or blocked, and one suggested next step phrased as something
+they can just say yes to. Then follow their answer.
+
+## Routing
+
+The user speaks in intentions, not skill names. Pick the skill from what they say and use it;
+do not ask them to type a command.
+
+| They say something like | Use |
+|---|---|
+| "I have an idea…", "what has been done on…", "which data/method?" | rs-research |
+| "start a project", "set this up" (no `.rs/` yet) | rs-setup |
+| "plan the study", "I want results for the paper", "change the hypothesis/metric" | rs-plan |
+| "download / preprocess / stack / split the data" | rs-data |
+| "try…", "run…", "what if…", "tune…", "baseline" | rs-exp (no plan yet → a probe) |
+| "this result looks wrong", "why did it fail" | rs-diag |
+| "note that…", "we decided…", "summarise" | rs-log |
+| "make the map", "export the product" | rs-map |
+| "write the paper / results / claims" | rs-write |
+| where are we, what's best, why, what next | this skill |
+| "lock it", "it's final", "open the test set" | tell them to type `/rs-lock plan`, `/rs-lock amend <reason>` or `/rs-lock test`; you cannot do these |
+
+Act without asking for everything else, and chain the steps: after a run, report and propose or
+start the next cheap one; after the data, run the baseline; after the baseline, the repeats.
+Stop only for the user's decisions (`/rs-lock`), and for runs, downloads or map production above
+the cost limits in the skills.
 
 ## Where to look
 
@@ -55,7 +81,9 @@ Rules:
 
 - Numbers only from script output or files, copied exactly, with ± and the verdict when it is a
   comparison. Validation and test numbers are always named as such.
-- `within-noise` means "no measurable effect"; `no-noise-estimate` means "unknown direction".
+- Say verdicts in plain words with the script's word in brackets: "no measurable effect
+  [within-noise]", "can't tell yet [no-noise-estimate]". Mention plan codes and run kinds only
+  when they help; probes are always named as exploration, not evidence.
 - If the records do not contain the answer, say "not recorded" and suggest how to find out
   (a run, a journal question) instead of guessing.
 - When the user asks for an opinion on what to do next, give it as [inferred], tied to the protocol

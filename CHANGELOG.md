@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.6.0 — 2026-11-16
+
+Simpler to use: say what you want, explore before planning, rigour where it matters (the paper).
+Existing projects need nothing: `.rs/bin` refreshes itself at the next session.
+
+- **No commands to remember.** rs-ask routes plain requests to the right skill; rs-setup,
+  rs-plan and rs-write can now be started by the agent (approval is still required to lock the
+  protocol, open the test set, or do anything expensive or irreversible). The session-start
+  message no longer asks for `/rs-ask` first.
+- **Explore first.** A run created without `--code` (and without `--kind`) is a probe. Before a
+  protocol is locked, rs-exp goes ahead with probes instead of sending the user to `/rs-plan`.
+  Probes stay out of comparisons and are never evidence in rs-write; a promising one is re-run
+  under a plan code. A locked protocol with missing data still stops coded runs.
+- **Lighter setup.** Only `name`, `sensors` and `task` are needed at setup. `methods`, `goal`,
+  `data_mode`, `temporal` and `has_learning` stay null until known; `rs_check.py data` and
+  `rs_state.py lock-protocol` require them. New projects no longer get template defaults for
+  fields the user did not give.
+- **Fewer chores.** The session-start hook refreshes `.rs/bin` when the plugin version changed.
+  The journal summary is offered at a pause and never blocks the next run. Noise repeats are
+  suggested once, not insisted on.
+- **The user decides with one command, `/rs-lock`.** New user-only skill rs-lock:
+  `/rs-lock plan` locks the protocol, `/rs-lock amend <reason>` changes it, `/rs-lock test [run]`
+  opens the test set. A new UserPromptSubmit hook (`hooks/rs_prompt.py`) records a 30-minute
+  permit in `.rs/permit.json` when the user types it; `lock-protocol`, `unlock-protocol` and
+  `open-test` refuse without one, and the guard blocks the agent from writing a permit.
+  `open-test --approved-by` is now optional. rs-plan drafts the whole protocol (own choices marked
+  *(proposed)*) and amendments go to `docs/protocol-amendment.md`.
+- **More automatic.** Setup no longer waits for a dry-run approval; rs-research asks at most one
+  question; small free downloads start without asking; baseline noise repeats start on their own
+  when cheap; the journal summary is written at a pause; rs-write picks the story itself.
+- **Plain-language reports.** Results are said in plain words with the script's verdict word in
+  brackets; plan codes and run kinds are mentioned only when they help.
+- **Readable outputs.** Every run folder gets a generated `README.md` (what changed, why, result
+  in plain words); `REPORT.md` opens with an *In short* section and a verdict legend; the protocol
+  and data card templates open with a plain summary; new optional `language` in the profile for
+  documents written to the user.
+- README (en, vi) rewritten around what you say and what happens; the full skill tables moved to
+  `docs/reference.md`.
+
 ## 0.5.0 — 2026-11-12
 
 Whole-repository review: script and guard fixes, a stricter noise floor, pack corrections.

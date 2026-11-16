@@ -1,11 +1,10 @@
 ---
 name: rs-plan
-description: Write and lock the research protocol docs/protocol.md — questions, hypotheses, validation design, primary metric and the coded plan (B#, H#, A#). Use only when the user asks to plan the study, lock the protocol or amend a locked one.
-disable-model-invocation: true
+description: Write and lock the research protocol docs/protocol.md — questions, hypotheses, validation design, primary metric and the coded plan (B#, H#, A#). Use when the user asks to plan the study, lock the protocol or amend a locked one, or when they want results that can go into the paper and no protocol is locked yet.
 argument-hint: "[amend]"
 metadata:
-  version: "1.1"
-  last-reviewed: "2026-11-12"
+  version: "1.2"
+  last-reviewed: "2026-11-16"
 ---
 
 # rs-plan: write and lock the protocol
@@ -14,18 +13,33 @@ The protocol fixes, before any result exists, what will be tested and how it wil
 `rs_run.py` refuses plan codes that are not in it, and `rs_check.py data` refuses to go on until it
 is locked. All commands are `python .rs/bin/<script>` from the project root.
 
+Runs made before the protocol (probes) are fine and useful for picking the plan, but they are
+never evidence: a finding from a probe enters the paper only after it is re-run under a plan code.
+Say this when probes exist, and use them to inform the plan, not to replace it.
+
 ## Steps
 
 1. **Check.** `rs_check.py plan` must not be `BLOCKED` (fix `.rs/config.yaml` if it is).
    `rs_state.py show`: if `protocol_locked` is true, this is an amendment; go to *Amending*.
+   If `rs_check.py setup` warns that profile fields are not set yet (`methods`, `goal`,
+   `data_mode`, `temporal`, `has_learning`), settle them with the user now and write them to
+   `.rs/config.yaml`: the protocol's required content depends on them, and locking refuses
+   without them.
 
 2. **Read.** `.rs/config.yaml`, `docs/research/options.md` and the notes it points to. Read the
    rs-valid skill (split design, metrics, map accuracy) and the rs-method packs named in `methods`
    (baselines and parameters worth sweeping). If there are no research notes, say so and ask
    whether to run `/rs-research` first or continue from what the user knows.
 
-3. **Draft `docs/protocol.md`** from [assets/protocol.md](assets/protocol.md), section by section,
-   with the user. Ask for decisions; do not fill them in silently.
+3. **Draft the whole of `docs/protocol.md`** from [assets/protocol.md](assets/protocol.md) in one
+   go, from the research notes, the profile, the probes so far and the method packs. Do not
+   interview the user section by section. Where you had to choose (the metric, the split unit,
+   the smallest effect that matters, the codes), write the choice and a one-line reason and mark
+   it *(proposed)*; the user sees every such choice before locking. Ask a question only when no
+   reasonable default exists. Start the file with the *In short* paragraph: what is tested, how
+   it is judged, what would count as success, in plain words a reader outside the project gets.
+   Write prose in the user's language (`language` in `.rs/config.yaml`, else the language they
+   write in); keep codes, file names and metric keys as they are.
 
    | Section | What must be settled |
    |---|---|
@@ -62,10 +76,11 @@ is locked. All commands are `python .rs/bin/<script>` from the project root.
    `track.noise` together with the protocol: changing any of them later blocks `rs_check.py`
    until the protocol is unlocked with a reason and locked again.
 
-7. **Lock.** Show the user the whole protocol and ask for approval. Then
-   `rs_state.py lock-protocol` (stage becomes `data`) and `rs_check.py data` must print `READY`.
-
-8. **Hand over.** Name the codes, the primary metric, and the next step: `/rs-data`.
+7. **Hand over for locking.** Locking is the user's decision and only they can do it. Give them
+   the *In short* paragraph and the list of *(proposed)* choices, say what they can still change
+   (just tell you), and that typing `/rs-lock plan` fixes the plan. Never run `lock-protocol`
+   yourself; the script refuses without the user's permit. After they lock (rs-lock), the next
+   step is preparing the data.
 
 ## Can the plan detect what it is looking for?
 
@@ -88,20 +103,15 @@ and repeats on one split measure training randomness only; see rs-exp, *What rep
 
 ## Amending a locked protocol
 
-Only when the user asks or agrees. State what changes and why, then:
-
-```
-rs_state.py unlock-protocol --reason "full sentence: what changes and why"
-# edit docs/protocol.md
-rs_state.py lock-protocol
-```
-
-The reason is journalled as a decision. Never drop a code that already has runs; mark it closed in
+When the user asks for a change, or results show the plan cannot answer its question, write the
+change to `docs/protocol-amendment.md`: what changes, why, and what it does to earlier results.
+Tell the user in two sentences and that `/rs-lock amend <reason>` applies it (rs-lock unlocks,
+edits and locks again). The reason is journalled as a decision. Never drop a code that already has runs; mark it closed in
 the protocol text instead. Changing the primary metric or the validation design after results
 exist is a serious change: say so plainly, and note that earlier verdicts no longer compare.
 
 ## Never
 
-- lock without the user's approval;
+- lock, unlock or amend the protocol yourself (only `/rs-lock`, typed by the user);
 - choose the primary metric or the split unit after looking at results;
 - edit a locked protocol directly (the guard blocks it).

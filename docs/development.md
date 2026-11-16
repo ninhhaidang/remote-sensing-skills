@@ -5,10 +5,10 @@
 ```text
 remote-sensing-skills/
 ├── .claude-plugin/           # plugin.json, marketplace.json
-├── hooks/                    # hooks.json, rs_guard.py, session_start.py
+├── hooks/                    # hooks.json, rs_guard.py, session_start.py, rs_prompt.py
 ├── skills/
 │   ├── rs-research/  rs-setup/  rs-plan/  rs-data/
-│   ├── rs-exp/       rs-ask/    rs-log/   rs-write/
+│   ├── rs-exp/       rs-ask/    rs-log/   rs-write/  rs-lock/
 │   ├── rs-sensor/    rs-method/ rs-ref/   rs-stack/
 │   └── rs-valid/     rs-map/    rs-track/ rs-diag/
 │       └── each skill: SKILL.md · references/ · scripts/ · assets/
@@ -27,7 +27,7 @@ Scripts that run inside a project live in the `scripts/` folder of the skill tha
 python -m unittest discover -s tests
 ```
 
-The 35 tests cover the scripts and hooks on a temporary project, a structural contract for every skill (`tests/test_contract.py`), and the examples in the documentation. GitHub Actions runs them on Python 3.9 and 3.13 on every push to `main` and every pull request.
+The 38 tests cover the scripts and hooks on a temporary project, a structural contract for every skill (`tests/test_contract.py`), and the examples in the documentation. GitHub Actions runs them on Python 3.9 and 3.13 on every push to `main` and every pull request.
 
 ## Changing a skill
 

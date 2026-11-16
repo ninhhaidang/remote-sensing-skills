@@ -2,6 +2,11 @@
 
 Last updated <YYYY-MM-DD>. Machine-readable list: `data/manifest.json`.
 
+## In short
+
+Two or three plain sentences: which images and reference data, for which area and period, and
+the one thing a reader must know before trusting a number made from them.
+
 ## Area and period
 
 AOI (name, file, extent), CRS, grid spacing, dates covered.

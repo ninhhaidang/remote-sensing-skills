@@ -47,6 +47,7 @@ class Project:
     def ready(self):
         shutil.copy(FIX / "protocol.md", self.dir / "docs" / "protocol.md")
         shutil.copy(FIX / "base.yaml", self.dir / "configs" / "exp" / "base.yaml")
+        self.bin("rs_state.py", "permit", "plan")
         self.bin("rs_state.py", "lock-protocol")
         (self.dir / "data" / "manifest.json").write_text('{"items": [{"id": "a"}]}')
         (self.dir / "docs" / "data-card.md").write_text("# data card\n")
@@ -146,6 +147,48 @@ class SetupTest(unittest.TestCase):
             q.cleanup()
 
 
+class ExploreFirstTest(unittest.TestCase):
+    """Setup asks for three fields; runs before a locked plan are probes; locking needs the rest."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp(prefix="rs-test-"))
+        sh([INIT, "--root", self.dir, "--name", "lite", "--sensors", "sar", "--task", "segmentation"],
+           cwd=self.dir)
+
+    def tearDown(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def bin(self, name, *args, check=True):
+        return sh([self.dir / ".rs" / "bin" / name] + list(args), cwd=self.dir, check=check)
+
+    def test_minimal_setup_then_probe_then_lock(self):
+        r = self.bin("rs_check.py", "setup")
+        self.assertIn("not set yet: methods, goal, data_mode, temporal, has_learning", r.stdout)
+        self.assertIsNone(rslib.load_config(self.dir)["goal"])
+        shutil.copy(FIX / "base.yaml", self.dir / "configs" / "exp" / "base.yaml")
+        r = self.bin("rs_run.py", "new", "--slug", "look", "--from", "configs/exp/base.yaml",
+                     "--why", "first look")
+        self.assertIn("creating a probe", r.stdout)
+        self.assertEqual(rslib.read_json(next((self.dir / "experiments").glob("000-*")) / "run.json")["kind"],
+                         "probe")
+        shutil.copy(FIX / "protocol.md", self.dir / "docs" / "protocol.md")
+        r = self.bin("rs_state.py", "lock-protocol", check=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("before locking", r.stdout + r.stderr)
+        self.assertIn("'goal' is not set", self.bin("rs_check.py", "data", check=False).stdout)
+        cfg = self.dir / ".rs" / "config.yaml"
+        text = cfg.read_text()
+        for k, v in (("methods", "[deep-learning]"), ("goal", "method"), ("data_mode", "self-prepared"),
+                     ("temporal", "bi"), ("has_learning", "true"), ("track.primary_metric", "miou")):
+            text, _ = rslib.set_yaml_value(text, k, v)
+        cfg.write_text(text)
+        r = self.bin("rs_state.py", "lock-protocol", check=False)
+        self.assertIn("/rs-lock plan", r.stderr)  # the agent cannot lock on its own
+        self.bin("rs_state.py", "permit", "plan")
+        self.bin("rs_state.py", "lock-protocol")
+        self.assertEqual(self.bin("rs_check.py", "data").returncode, 0)
+
+
 class RunTest(unittest.TestCase):
     def setUp(self):
         self.p = Project()
@@ -204,6 +247,7 @@ class RunTest(unittest.TestCase):
         cfgp.write_text(text)
         r = b("rs_check.py", "exp", check=False)
         self.assertIn("changed after the protocol was locked", r.stdout)
+        b("rs_state.py", "permit", "amend")
         b("rs_state.py", "unlock-protocol", "--reason", "metric direction was wrong from the start")
         b("rs_state.py", "lock-protocol")
         b("rs_check.py", "exp")
@@ -228,6 +272,7 @@ class RunTest(unittest.TestCase):
         rows = {r["id"]: r for r in self.p.rows()}
         self.assertEqual(rows["001"]["noise_source"], "repeats")
         self.assertIn("add repeats of the baseline to reach 3", b("rs_status.py").stdout)
+        b("rs_state.py", "permit", "amend")
         b("rs_state.py", "unlock-protocol", "--reason", "test: set the noise floor by hand")
         # config noise wins
         cfgp = self.p.dir / ".rs" / "config.yaml"
@@ -258,6 +303,28 @@ class RunTest(unittest.TestCase):
         r = b("rs_run.py", "exec", "2", "--", "true", check=False)
         self.assertIn("only planned runs can start", r.stderr)
 
+    def test_reader_friendly_report_and_run_pages(self):
+        b = self.p.bin
+        for i in (1, 2, 3):
+            b("rs_run.py", "new", "--slug", "rep%d" % i, "--parent", "0", "--kind", "repeat", "--code", "B1",
+              "--why", "noise estimate")
+            self.p.train(i)
+        b("rs_run.py", "new", "--slug", "sar", "--parent", "0", "--change", "data.use_sar=true", "--code", "H2",
+          "--why", "SAR sees through clouds")
+        self.p.train(4)
+        b("rs_run.py", "new", "--slug", "quick", "--parent", "0", "--change", "train.epochs=5", "--why", "quick look")
+        b("rs_ledger.py", "report")
+        page = (rslib.resolve_run(self.p.dir, 4) / "README.md").read_text()
+        self.assertIn("data.use_sar: false → true, starting from run 000-base", page)
+        self.assertIn("Why:** SAR sees through clouds", page)
+        self.assertIn("better than its parent, beyond the noise** [better]", page)
+        self.assertIn("exploration (probe)", (rslib.resolve_run(self.p.dir, 5) / "README.md").read_text())
+        rep = (self.p.dir / "experiments" / "REPORT.md").read_text()
+        short = rep[rep.index("## In short"):rep.index("## Best runs")]
+        self.assertIn("Best so far: run 004-sar", short)
+        self.assertIn("Helped, beyond the noise: data.use_sar: false → true (run 004)", short)
+        self.assertIn("1 probe(s), 3 repeat(s)", short)
+
     def test_done_requires_metrics(self):
         b = self.p.bin
         b("rs_run.py", "new", "--slug", "x", "--parent", "0", "--change", "train.epochs=5", "--code", "H1")
@@ -269,16 +336,22 @@ class RunTest(unittest.TestCase):
 
     def test_test_set_once_and_leak_detection(self):
         b = self.p.bin
-        r = b("rs_state.py", "open-test", "--run", "0", "--approved-by", "", check=False)
-        self.assertNotEqual(r.returncode, 0)
+        r = b("rs_state.py", "open-test", "--run", "0", check=False)
+        self.assertIn("/rs-lock test", r.stderr)
+        b("rs_state.py", "permit", "test", "5")
+        r = b("rs_state.py", "open-test", "--run", "0", check=False)
+        self.assertIn("not 0", r.stderr)
         leak = rslib.resolve_run(self.p.dir, 0) / "test_metrics.json"
         leak.write_text('{"split": "test", "miou": 0.7}')
         r = b("rs_check.py", "all", check=False)
         self.assertIn("test-set metrics found outside", r.stdout)
         leak.unlink()
+        b("rs_state.py", "permit", "test", "000")
         b("rs_state.py", "open-test", "--run", "0", "--approved-by", "Hai")
+        self.assertFalse((self.p.dir / ".rs" / "permit.json").exists())
         leak.write_text('{"split": "test", "miou": 0.7}')
         self.assertEqual(b("rs_check.py", "all").returncode, 0)
+        b("rs_state.py", "permit", "test")
         r = b("rs_state.py", "open-test", "--run", "0", "--approved-by", "Hai", check=False)
         self.assertIn("opens only once", r.stdout)
 
@@ -289,6 +362,7 @@ class RunTest(unittest.TestCase):
         r = b("rs_run.py", "new", "--slug", "x", "--parent", "0", "--change", "train.epochs=5",
               "--code", "H1", check=False)
         self.assertIn("changed after it was locked", r.stderr)
+        b("rs_state.py", "permit", "amend")
         b("rs_state.py", "unlock-protocol", "--reason", "Add H3 after reviewing the baseline errors")
         b("rs_state.py", "lock-protocol")
         b("rs_run.py", "new", "--slug", "x", "--parent", "0", "--change", "train.epochs=5", "--code", "H3")
@@ -379,6 +453,7 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.guard("Edit", file_path="src/rsproj/data/io.py"), 0)
         self.assertEqual(self.guard("Edit", file_path="configs/exp/base.yaml"), 0)
         self.assertEqual(self.guard("Edit", file_path="/etc/hosts"), 0)
+        self.p.bin("rs_state.py", "permit", "amend")
         self.p.bin("rs_state.py", "unlock-protocol", "--reason", "testing the guard on unlock")
         self.assertEqual(self.guard("Edit", file_path="docs/protocol.md"), 0)
 
@@ -402,6 +477,25 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.guard("Bash", command="rm .rs/bin/rslib.py"), 2)
         self.assertEqual(self.guard("Bash", command="rm -rf data/proc/tmp"), 0)
 
+    def test_only_the_user_grants_a_lock(self):
+        prompt = REPO / "hooks" / "rs_prompt.py"
+        permit = self.p.dir / ".rs" / "permit.json"
+
+        def say(text):
+            return subprocess.run([sys.executable, str(prompt)], capture_output=True, text=True,
+                                  input=json.dumps({"prompt": text, "cwd": str(self.p.dir)})).stdout
+        self.assertEqual(say("please lock the plan"), "")
+        self.assertFalse(permit.exists())
+        self.assertIn("permit recorded", say("/rs-lock test 000"))
+        self.assertEqual(json.loads(permit.read_text())["arg"], "000")
+        self.assertIn("permit recorded", say("/remote-sensing-skills:rs-lock amend metric was wrong"))
+        self.assertIn("needs one of", say("/rs-lock now"))
+        self.assertEqual(self.guard("Write", file_path=str(permit), content="{}"), 2)
+        self.assertEqual(self.guard("Bash", command="python .rs/bin/rs_state.py permit plan"), 2)
+        self.assertEqual(self.guard("Bash", command="echo '{}' | python3 hooks/rs_prompt.py"), 2)
+        self.assertEqual(self.guard("Bash", command="python .rs/bin/rs_state.py lock-protocol"), 0)
+        self.assertEqual(self.guard("Edit", file_path=str(self.p.dir / "experiments" / "000-base" / "README.md")), 2)
+
     def test_outside_project_and_session_start(self):
         payload = {"tool_name": "Edit", "tool_input": {"file_path": "/tmp/journal/x.md"}, "cwd": "/tmp"}
         r = subprocess.run([sys.executable, str(GUARD)], input=json.dumps(payload), capture_output=True, text=True)
@@ -414,7 +508,9 @@ class GuardTest(unittest.TestCase):
         (self.p.dir / ".rs" / "bin" / "VERSION").write_text("remote-sensing-skills 0.0.1\n")
         r = subprocess.run([sys.executable, str(SESSION)], input=json.dumps({"cwd": str(self.p.dir)}),
                            capture_output=True, text=True)
-        self.assertIn("--refresh-bin", r.stdout)
+        self.assertIn(".rs/bin refreshed", r.stdout)
+        self.assertNotEqual("remote-sensing-skills 0.0.1",
+                            (self.p.dir / ".rs" / "bin" / "VERSION").read_text().strip())
         r = subprocess.run([sys.executable, str(SESSION)], input=json.dumps({"cwd": tempfile.gettempdir()}),
                            capture_output=True, text=True)
         self.assertEqual(r.stdout.strip(), "")

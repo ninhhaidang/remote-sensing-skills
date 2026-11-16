@@ -14,6 +14,7 @@ import math
 import os
 import re
 import subprocess
+import time
 from pathlib import Path
 
 RS_DIR = ".rs"
@@ -26,8 +27,20 @@ ENUMS = {
     "task": ["classification", "segmentation", "detection", "change", "regression",
              "deformation", "restoration", "retrieval", "other"],
 }
-REQUIRED_CONFIG_KEYS = ["name", "sensors", "methods", "task", "goal", "data_mode",
-                        "temporal", "has_learning"]
+# setup asks only what is known on day one; the rest must be settled before the protocol is locked
+SETUP_CONFIG_KEYS = ["name", "sensors", "task"]
+PLAN_CONFIG_KEYS = ["methods", "goal", "data_mode", "temporal", "has_learning"]
+REQUIRED_CONFIG_KEYS = SETUP_CONFIG_KEYS + PLAN_CONFIG_KEYS
+
+
+def unset_keys(cfg, keys):
+    return [k for k in keys if cfg.get(k) in (None, "", [])]
+
+
+# Decisions that are the user's to take. The UserPromptSubmit hook writes a permit when the user
+# types /rs-lock <action>; rs_state.py refuses these actions without a fresh one.
+PERMIT_ACTIONS = ["plan", "amend", "test"]
+PERMIT_TTL_S = 30 * 60
 KNOWN_SENSORS = ["sar", "multispectral", "hyperspectral", "thermal", "lidar", "uav",
                  "dem", "passive-microwave", "altimetry", "atmosphere"]
 KNOWN_METHODS = ["deep-learning", "foundation-model", "classical-ml", "index-threshold",
@@ -53,6 +66,35 @@ class RSError(Exception):
 
 def now_iso():
     return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def permit_path(root):
+    return Path(root) / RS_DIR / "permit.json"
+
+
+def write_permit(root, action, arg=""):
+    if action not in PERMIT_ACTIONS:
+        raise RSError("permit action must be one of: %s" % ", ".join(PERMIT_ACTIONS))
+    write_json(permit_path(root), {"action": action, "arg": (arg or "").strip()[:500],
+                                   "at": now_iso(), "ts": time.time()})
+
+
+def check_permit(root, actions):
+    """Return the user's permit for one of `actions`, or raise. Does not consume it."""
+    p = read_json(permit_path(root), None) or {}
+    fresh = time.time() - float(p.get("ts") or 0) < PERMIT_TTL_S
+    if p.get("action") not in actions or not fresh:
+        raise RSError("this is the user's decision. They confirm it by typing /rs-lock %s "
+                      "(valid for %d minutes); do not do it for them." % (
+                          " or /rs-lock ".join(actions), PERMIT_TTL_S // 60))
+    return p
+
+
+def drop_permit(root):
+    try:
+        permit_path(root).unlink()
+    except OSError:
+        pass
 
 
 def today():

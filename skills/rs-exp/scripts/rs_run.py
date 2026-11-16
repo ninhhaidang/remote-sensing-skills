@@ -6,7 +6,8 @@ Usage:
   rs_run.py new --slug NAME --kind baseline --from configs/exp/base.yaml --code B1
   rs_run.py new --slug NAME --parent NNN --kind bundle --change a=1 --change b=2 --why TEXT --code H2
   rs_run.py new --slug NAME --parent NNN --kind repeat --code B1 --why "noise estimate"
-  rs_run.py new --slug NAME --kind probe [--parent NNN | --from FILE] [--change ...] --why TEXT
+  rs_run.py new --slug NAME [--kind probe] [--parent NNN | --from FILE] [--change ...] --why TEXT
+            (without --code and --kind, a run is a probe)
   rs_run.py sweep --slug NAME --parent NNN --param key --values a,b,c --code H1 [--why TEXT]
   rs_run.py exec NNN -- python scripts/run.py --run-dir {run_dir}
   rs_run.py start NNN [--command TEXT]       (when the run is launched some other way)
@@ -187,7 +188,11 @@ def create_run(root, slug, kind, parent, src_file, changes_raw, code, why, seeds
 
 
 def cmd_new(root, a):
-    kind = a.kind or ("single" if a.parent else "baseline")
+    if not a.kind and not a.code:
+        kind = "probe"  # exploration needs no plan; probes never count as evidence
+        print("no plan code: creating a probe (exploration; left out of comparisons and the paper)")
+    else:
+        kind = a.kind or ("single" if a.parent else "baseline")
     check_ready(root, kind)
     seeds = [int(s) for s in a.seeds.split(",")] if a.seeds else None
     create_run(root, a.slug, kind, a.parent, a.from_file, [parse_change(c) for c in a.change or []],
@@ -296,7 +301,8 @@ def do_finish(root, d, info, status, note):
     print(msg)
     due = rs_ledger.summary_due(root, rows)
     if due:
-        print("Journal summary due (%d runs finished since the last one): run /rs-log summary." % due)
+        print("Journal summary due (%d runs finished since the last one): write it with /rs-log "
+              "summary when convenient; it does not block the next run." % due)
 
 
 def cmd_start(root, a):

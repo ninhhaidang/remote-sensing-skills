@@ -5,6 +5,10 @@ fields and their effects. `rs_check.py setup` validates the required fields and 
 
 ## Required fields
 
+`name`, `sensors` and `task` are needed at setup. The other five stay null until known; they must
+be set before the protocol is locked (`rs_check.py data` and `rs_state.py lock-protocol` refuse
+without them), because the protocol's required content depends on them.
+
 | Field | Values | Meaning |
 |---|---|---|
 | `name` | text | short project name |
@@ -20,6 +24,7 @@ Unknown sensor/method names are allowed but produce a warning: no knowledge pack
 
 ## Optional fields
 
+`language` (documents and reports are written in it; null means the language the user writes in),
 `aoi` (`name`, `file`, `bbox`), `crs`, `resolution`, `paths.*`, `compute.device`,
 `compute.budget_hours`, `compute.ask_above_hours` (default 1: the agent asks before any run expected
 to take longer), and the `track` block:
@@ -33,13 +38,13 @@ to take longer), and the `track` block:
 
 `track.primary_metric`, `track.higher_is_better` and `track.noise` are recorded when the protocol
 is locked. Changing one afterwards makes `rs_check.py` report the protocol as changed until
-`rs_state.py unlock-protocol --reason "..."` and `lock-protocol` are run again.
+the user amends the protocol with `/rs-lock amend <reason>`.
 
 ## Effects on the workflow
 
 | Profile value | Effect |
 |---|---|
-| `goal: method` | final numbers need the test set opened once (`rs_state.py open-test`); ablations (A codes) expected in the protocol |
+| `goal: method` | final numbers need the test set opened once (`/rs-lock test`); ablations (A codes) expected in the protocol |
 | `goal: application` or `data-product` | map production and map accuracy assessment become mandatory: `rs_check.py write` requires files in `products/` and `docs/accuracy.md` |
 | `data_mode: public-benchmark` | the official split must be used: `data/split.json` needs `"official": true` |
 | `data_mode: cloud` | data preparation records the platform, collection IDs and processing code instead of local raw files (rs-data) |

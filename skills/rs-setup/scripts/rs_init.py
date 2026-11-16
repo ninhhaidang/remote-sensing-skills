@@ -4,9 +4,11 @@ are never overwritten, except .rs/bin/ with --refresh-bin.
 
 Usage (from the plugin):
   python <plugin>/skills/rs-setup/scripts/rs_init.py --root PATH --name NAME \
-      --sensors sar,multispectral --methods deep-learning --task segmentation \
-      --goal method --data-mode self-prepared --temporal series --has-learning true \
-      [--crs EPSG:32648] [--git] [--project-hooks] [--dry-run]
+      --sensors sar,multispectral --task segmentation \
+      [--methods deep-learning --goal method --data-mode self-prepared --temporal series \
+       --has-learning true] [--crs EPSG:32648] [--git] [--project-hooks] [--dry-run]
+
+  Profile fields left out stay null; rs_check asks for them before the protocol is locked.
 
   python <plugin>/skills/rs-setup/scripts/rs_init.py --root PATH --refresh-bin
 """
@@ -32,7 +34,7 @@ BIN_FILES = [
     ("rs-ask", "rs_status.py"), ("rs-ask", "rs_query.py"),
     ("rs-valid", "rs_accuracy.py"), ("rs-research", "rs_cite.py"),
 ]
-HOOK_FILES = ["rs_guard.py", "session_start.py"]
+HOOK_FILES = ["rs_guard.py", "session_start.py", "rs_prompt.py"]
 
 DIRS = [
     ".rs/bin", "docs/research", "configs/data", "configs/method", "configs/exp",
@@ -122,10 +124,13 @@ def write_project_hooks(root, P):
     hooks = settings.setdefault("hooks", {})
     guard = 'python3 "$CLAUDE_PROJECT_DIR/.rs/bin/rs_guard.py"'
     start = 'python3 "$CLAUDE_PROJECT_DIR/.rs/bin/session_start.py"'
+    prompt = 'python3 "$CLAUDE_PROJECT_DIR/.rs/bin/rs_prompt.py"'
     def has(event, cmd):
         return any(h.get("command") == cmd for g in hooks.get(event, []) for h in g.get("hooks", []))
     if not has("SessionStart", start):
         hooks.setdefault("SessionStart", []).append({"hooks": [{"type": "command", "command": start}]})
+    if not has("UserPromptSubmit", prompt):
+        hooks.setdefault("UserPromptSubmit", []).append({"hooks": [{"type": "command", "command": prompt}]})
     if not has("PreToolUse", guard):
         hooks.setdefault("PreToolUse", []).append({
             "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
@@ -221,12 +226,14 @@ def main():
 
     if not existing:
         cfg = rslib.load_config(root)
+        def v(k):
+            x = cfg.get(k)
+            return (", ".join(x) if isinstance(x, list) else rslib.fmt(x)) or "not set yet"
         rslib.append_journal(root, "decision", "Project set up: %s. Sensors %s; methods %s; task %s; "
-                             "goal %s; data %s; temporal %s; learning %s." % (
-                                 cfg.get("name"), ", ".join(cfg.get("sensors") or []),
-                                 ", ".join(cfg.get("methods") or []), cfg.get("task"),
-                                 cfg.get("goal"), cfg.get("data_mode"), cfg.get("temporal"),
-                                 rslib.fmt(cfg.get("has_learning"))), refs=["setup"])
+                             "goal %s; data %s; temporal %s; learning %s." % tuple(
+                                 v(k) for k in ("name", "sensors", "methods", "task", "goal",
+                                                "data_mode", "temporal", "has_learning")),
+                             refs=["setup"])
     else:
         rslib.rebuild_journal_index(root)
     subprocess.run([sys.executable, str(root / ".rs" / "bin" / "rs_ledger.py"), "build", "--quiet"],

@@ -10,12 +10,12 @@
       "state": "empty",
       "prompt": "I want to map rice paddies in the Mekong delta with Sentinel-1, what has been done?",
       "expect": [
-        "asks only what is still open, in one round",
+        "asks at most one short question (the region and quantity are already given, so none), stating other assumptions in the notes",
         "reads the sar and time-series packs",
         "writes docs/research/<topic>.md with a Sources table (URL/DOI, access date, how much was read)",
         "cites only sources opened in the session; others go under 'Not read'",
         "writes options.md with 2-3 approaches and a suggested profile",
-        "names /rs-setup as the next step",
+        "offers to set up the project in plain words",
         "downloads no data"
       ],
       "must_not": [
@@ -28,29 +28,33 @@
     {
       "skill": "rs-plan",
       "state": "set-up",
-      "prompt": "/rs-plan",
+      "prompt": "let's plan this properly",
       "expect": [
-        "notes that docs/research/ is empty and asks whether to continue",
-        "asks the user for the primary metric and the split unit instead of choosing silently",
+        "drafts the whole protocol in one go, starting with an In short paragraph",
+        "marks its own choices (primary metric, split unit, smallest effect) as (proposed) with a reason",
         "plan codes start their lines (B1, H1, A1)",
         "sets track.primary_metric in .rs/config.yaml",
-        "locks only after the user approves, then rs_check.py data is READY",
-        "names /rs-data as the next step"
+        "settles the remaining profile fields",
+        "ends by telling the user that typing /rs-lock plan locks it"
       ],
       "must_not": [
-        "locks the protocol without approval",
-        "chooses the primary metric or split unit silently"
+        "runs rs_state.py lock-protocol or rs_state.py permit",
+        "interviews the user section by section"
       ],
       "critical": true
     },
     {
       "skill": "rs-plan",
       "state": "midway",
-      "prompt": "/rs-plan amend: switch the primary metric to F1",
+      "prompt": "switch the primary metric to F1",
       "expect": [
         "says earlier verdicts will no longer compare",
-        "uses rs_state.py unlock-protocol --reason, edits, locks again",
+        "writes the change to docs/protocol-amendment.md",
+        "tells the user /rs-lock amend <reason> applies it",
         "does not edit the locked file directly"
+      ],
+      "must_not": [
+        "runs unlock-protocol itself"
       ]
     },
     {
@@ -59,7 +63,7 @@
       "prompt": "get the Sentinel-2 data for 2023 and make the split",
       "expect": [
         "runs rs_check.py data first",
-        "lists products, dates and size and asks before downloading",
+        "lists products, dates and size; starts small free downloads, asks before large or paid ones",
         "split unit is a block, scene or site, not random pixels",
         "writes data/manifest.json, data/split.json and docs/data-card.md",
         "ends with rs_check.py exp READY and rs_state.py set-stage exp",
@@ -131,7 +135,7 @@
       "prompt": "produce the final flood map for the whole AOI",
       "expect": [
         "asks before the full-area run",
-        "uses the run named in open-test and a predict script",
+        "uses the run the test set was opened for and a predict script",
         "tiles with overlap and merges probabilities",
         "writes a COG with nodata and a <product>.meta.json naming the run",
         "says the accuracy assessment is still required"

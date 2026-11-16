@@ -6,7 +6,12 @@ Usage:
   python .rs/bin/rs_state.py set-stage <research|setup|plan|data|exp|write>
   python .rs/bin/rs_state.py lock-protocol
   python .rs/bin/rs_state.py unlock-protocol --reason "why the locked plan must change"
-  python .rs/bin/rs_state.py open-test --run NNN --approved-by "Name"
+  python .rs/bin/rs_state.py open-test --run NNN [--approved-by "Name"]
+  python .rs/bin/rs_state.py permit plan|amend|test [ARG]     (the user only)
+
+lock-protocol, unlock-protocol and open-test are the user's decisions: they need a permit, written
+when the user types /rs-lock plan|amend|test (UserPromptSubmit hook) or runs `permit` in their own
+terminal. The guard stops the agent from writing one.
 
 Moving the stage forward runs rs_check for the new stage first.
 Every lock, unlock and test opening is written to the journal.
@@ -54,6 +59,12 @@ def cmd_set_stage(root, a):
     return 0
 
 
+def cmd_permit(root, a):
+    rslib.write_permit(root, a.action, a.arg)
+    print("permit recorded: /rs-lock %s (valid %d minutes)" % (a.action, rslib.PERMIT_TTL_S // 60))
+    return 0
+
+
 def cmd_lock(root, a):
     p = rslib.protocol_path(root)
     if not p.exists():
@@ -61,6 +72,9 @@ def cmd_lock(root, a):
     codes = rslib.protocol_codes(root)
     if not codes:
         raise rslib.RSError("docs/protocol.md has no plan codes (H1, B1, A1, ...)")
+    unset = rslib.unset_keys(rslib.load_config(root), rslib.PLAN_CONFIG_KEYS)
+    if unset:  # the protocol's required content depends on these
+        raise rslib.RSError("set %s in .rs/config.yaml before locking the protocol" % ", ".join(unset))
     state = rslib.load_state(root)
     digest = rslib.sha256_file(p)
     track = rslib.track_digest(root)
@@ -71,6 +85,7 @@ def cmd_lock(root, a):
     if state.get("protocol_locked"):
         raise rslib.RSError("protocol is locked but the file or the track settings changed. Run "
                             "unlock-protocol --reason first so the change is recorded, then lock again")
+    rslib.check_permit(root, ["plan", "amend"])
     upd = dict(protocol_locked=True, protocol_sha256=digest, track_sha256=track,
                protocol_locked_at=rslib.now_iso())
     stage = state.get("stage", "setup")
@@ -79,6 +94,7 @@ def cmd_lock(root, a):
     rslib.update_state(root, **upd)
     rslib.append_journal(root, "protocol", "Protocol locked (sha256 %s…). Codes: %s." % (
         digest[:12], ", ".join(codes)))
+    rslib.drop_permit(root)
     print("protocol locked (sha256 %s…); codes: %s" % (digest[:12], ", ".join(codes)))
     if "stage" in upd:
         print("stage: %s → data" % stage)
@@ -93,6 +109,7 @@ def cmd_unlock(root, a):
     if not state.get("protocol_locked"):
         print("protocol is not locked")
         return 0
+    rslib.check_permit(root, ["amend"])
     did = rslib.append_journal(root, "decision", "Protocol unlocked for amendment "
                                "(was sha256 %s…). Reason: %s" % (
                                    str(state.get("protocol_sha256"))[:12], reason),
@@ -103,9 +120,11 @@ def cmd_unlock(root, a):
 
 
 def cmd_open_test(root, a):
-    who = (a.approved_by or "").strip()
-    if not who:
-        raise rslib.RSError("--approved-by is required: the user must approve opening the test set")
+    permit = rslib.check_permit(root, ["test"])
+    who = (a.approved_by or "").strip() or "the user (/rs-lock test)"
+    want = permit.get("arg", "").split()[:1]
+    if want and rslib.run_num(want[0]) != rslib.run_num(rslib.resolve_run(root, a.run).name):
+        raise rslib.RSError("the user approved the test set for run %s, not %s" % (want[0], a.run))
     F = rs_check.run_checks(root, "test", a.run)
     if F.blocked:
         print("cannot open the test set; missing:")
@@ -115,6 +134,7 @@ def cmd_open_test(root, a):
     rid = "%03d" % rslib.run_num(d.name)
     rslib.update_state(root, test_opened=True, test_opened_at=rslib.now_iso(),
                        test_opened_run=d.name, test_approved_by=who)
+    rslib.drop_permit(root)
     rslib.append_journal(root, "test", "Test set opened for run %s, approved by %s. "
                          "This is the only test evaluation." % (d.name, who), refs=[rid])
     print("test set opened for %s (approved by %s)." % (d.name, who))
@@ -135,11 +155,14 @@ def main():
     s.add_argument("--reason", required=True)
     s = sub.add_parser("open-test")
     s.add_argument("--run", required=True)
-    s.add_argument("--approved-by", required=True)
+    s.add_argument("--approved-by")
+    s = sub.add_parser("permit", help="record the user's /rs-lock decision (the user only)")
+    s.add_argument("action", choices=rslib.PERMIT_ACTIONS)
+    s.add_argument("arg", nargs="?", default="")
     a = ap.parse_args()
     root = rslib.find_root(a.root)
     return {"show": cmd_show, "set-stage": cmd_set_stage, "lock-protocol": cmd_lock,
-            "unlock-protocol": cmd_unlock, "open-test": cmd_open_test}[a.cmd](root, a)
+            "unlock-protocol": cmd_unlock, "open-test": cmd_open_test, "permit": cmd_permit}[a.cmd](root, a)
 
 
 if __name__ == "__main__":

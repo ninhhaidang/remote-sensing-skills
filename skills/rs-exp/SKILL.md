@@ -4,8 +4,8 @@ description: Run one experiment or processing run in an rs project — pick the 
 argument-hint: "[what to try, e.g. 'lr 3e-4 on top of 012' or 'baseline B1']"
 compatibility: Needs a project created by /rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
 metadata:
-  version: "1.1"
-  last-reviewed: "2026-11-12"
+  version: "1.2"
+  last-reviewed: "2026-11-16"
 ---
 
 # rs-exp: one run, one change
@@ -18,9 +18,13 @@ All commands below are `python .rs/bin/<script>` run from the project root.
 
 ## Before anything
 
-1. `rs_check.py exp` must print `READY`. If it is blocked, stop and name the missing step
-   (`/rs-plan`, `/rs-data`). Only a `probe` may be created when blocked, and only if the user wants
-   exploration before the protocol exists.
+1. `rs_check.py exp`. If it prints `READY`, runs can serve plan codes. If it is blocked:
+   - **no locked protocol yet** → the run is a `probe`: go ahead, and tell the user in one line
+     that it is exploration and will not count as evidence until re-run under a plan code. Do not
+     send them to planning unless they want paper-grade results now.
+   - **protocol locked, data files missing** → a coded run has nothing valid to read yet. Say
+     that preparing the data is the next step and offer to do it (rs-data). Do not make a probe
+     to get around this, and do not write data files just to pass the check.
 2. Read where things stand: `rs_status.py`, and for the line of work you are extending,
    `rs_query.py lineage <parent>` or `rs_query.py param <key>`. Check the journal for dead ends on
    the same idea: `rs_query.py journal --grep <keyword>` and `journal/INDEX.md`.
@@ -33,22 +37,24 @@ Fill these in before creating anything; tell the user in one or two lines.
 
 | Item | How to choose |
 |---|---|
-| **code** | the plan code in `docs/protocol.md` this run serves (B1, H2, A1). No code → not in the plan → ask the user whether to amend the protocol or make it a `probe`. |
+| **code** | the plan code in `docs/protocol.md` this run serves (B1, H2, A1). No code fits, or no protocol yet → leave `--code` out and the run is a `probe`; say so in one line. If the probe is promising, propose amending the protocol so it can be re-run as evidence. |
 | **parent** | the run whose config you start from: usually the current best run of the same line, or the baseline. Never a failed run. |
 | **change** | exactly one dotted config key and its new value, e.g. `train.lr=3e-4`. |
 | **kind** | see [references/run-kinds.md](references/run-kinds.md): `baseline`, `single` (default), `sweep`, `bundle`, `repeat`, `probe`. |
 | **why** | one sentence: what you expect and why. Required for bundle, repeat and probe; always useful. |
 | **cost** | expected wall time. If it exceeds `compute.ask_above_hours` in `.rs/config.yaml`, or you cannot estimate it, ask the user first. |
 
-If the thing to try is a code change rather than a config value, first make it a config option in
-`src/rsproj/` whose default reproduces the old behaviour, commit or note that, then change the
+If the thing to try is a code change rather than a config value: for a quick probe, just make
+the change and say it in `--why` (note the commit if there is one). For a coded run, first make it
+a config option in `src/rsproj/` whose default reproduces the old behaviour, then change the
 option in the run. A code change that alters results for existing configs is not a one-parameter
 run; say so and make it a `bundle` with a why.
 
-Noise first: if the ledger has no noise estimate yet, or one that rests on fewer than three
-repeats (`rs_status.py` says so), propose `repeat` runs of the baseline or running with several
-seeds before tuning anything. Without it every comparison
-ends as `no-noise-estimate`.
+Noise: if the ledger has no noise estimate yet, or one that rests on fewer than three repeats
+(`rs_status.py` says so), and the baseline is done: when three repeats fit under
+`compute.ask_above_hours` in total, start them yourself right after the baseline and say so in one
+line (without them no comparison can say better or worse). When they would cost more, suggest
+them once with the cost. Probes do not need this.
 
 ### What repeats do not show
 
@@ -69,6 +75,7 @@ rs_run.py new --slug lr-3e-4 --parent 012 --change train.lr=3e-4 --code H1 --why
 rs_run.py new --slug base --kind baseline --from configs/exp/base.yaml --code B1
 rs_run.py sweep --slug lr --parent 012 --param train.lr --values 1e-4,3e-4,1e-3 --code H1
 rs_run.py new --slug rep1 --parent 000 --kind repeat --code B1 --why "noise estimate"
+rs_run.py new --slug try-sar --parent 000 --change data.use_sar=true --why "quick look at SAR"   # no code → probe
 ```
 
 The script refuses: changes to keys that do not exist, changes that change nothing, more than one
@@ -101,14 +108,19 @@ Never re-run a finished or failed run and never edit its `config.yaml`. Create a
 
 1. `rs_ledger.py report` rebuilds `ledger.csv`, `REPORT.md` and figures.
 2. `rs_query.py run NNN` gives the run's metrics, Δ against the parent, noise floor and verdict.
-3. Tell the user: the change, the primary metric with ±, Δ vs parent, and the verdict exactly as the
-   script prints it. Quote numbers from script output; do not compute, round differently or
-   average yourself.
+3. Tell the user in one or two plain sentences: what was changed, the primary metric with ±, Δ vs
+   parent, and what the verdict means, with the script's verdict word in brackets. Quote numbers
+   from script output; do not compute, round differently or average yourself. Plan codes and run
+   kinds are bookkeeping: mention them only when they help the user.
 4. Verdict wording:
-   - `better` / `worse`: the difference exceeds the noise floor; say which source (config, repeats,
-     seeds).
+   - `better` / `worse`: "better (or worse) than <parent>, beyond the noise"; say which noise source
+     (config, repeats, seeds) if asked or if it is weak.
    - `within-noise`: "no measurable effect". Never call it an improvement, even if Δ > 0.
-   - `no-noise-estimate`: the direction is unknown; propose repeats or seeds.
+   - `no-noise-estimate`: "can't tell yet whether this helps"; suggest repeats or seeds.
+   - a probe: add that it is exploration and not evidence.
+
+   Example: *"Adding SAR raised mIoU to 0.7307 (+0.031 over the baseline), beyond the noise
+   [better]."*
 5. If the result is surprising (large drop, NaN, metric at chance level, failure), check before
    interpreting: `log.txt` errors, the config diff (`rs_run.py diff <parent> NNN`), whether the run
    used the intended data. Then follow the rs-diag checklist and write its `diag.md` before
@@ -123,6 +135,7 @@ rs-log). If the finish message says a summary is due, run `/rs-log summary` befo
 
 ## Never
 
-- open, read or evaluate on the test split (only `rs_state.py open-test`, approved by the user);
+- open, read or evaluate on the test split (only after the user types `/rs-lock test`);
 - write or edit `metrics.json`, `run.json`, `ledger.csv` or `REPORT.md` by hand (the guard blocks it);
-- start runs above the compute threshold, delete runs, or change the protocol without asking.
+- start runs above the compute threshold or delete runs without asking; change the protocol
+  (draft an amendment and let the user type `/rs-lock amend`).

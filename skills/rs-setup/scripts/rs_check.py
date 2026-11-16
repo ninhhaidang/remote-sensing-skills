@@ -5,10 +5,10 @@ Usage:
   python .rs/bin/rs_check.py <step> [--run NNN] [--json]
 
 Steps (each includes the checks of the steps before it):
-  setup   .rs/config.yaml and .rs/state.yaml are valid
+  setup   .rs/config.yaml and .rs/state.yaml are valid (name, sensors, task set)
   plan    + research notes (warning only)
-  data    + docs/protocol.md exists, is locked and unchanged, has plan codes;
-            track.primary_metric is set
+  data    + the rest of the profile is set; docs/protocol.md exists, is locked
+            and unchanged, has plan codes; track.primary_metric is set
   exp     + data/manifest.json, docs/data-card.md, data/split.json when
             has_learning, official split when data_mode is public-benchmark
   test    + test set not opened yet; --run names a finished run
@@ -66,10 +66,12 @@ def check_setup(root, F):
         F.missing(".rs/state.yaml unreadable: %s" % e, "re-run rs_init.py (keeps existing files)")
         return cfg, None
     bad = False
-    for k in rslib.REQUIRED_CONFIG_KEYS:
-        if k not in cfg or cfg[k] in (None, "", []):
-            F.missing("config: '%s' is not set" % k, "edit .rs/config.yaml")
-            bad = True
+    for k in rslib.unset_keys(cfg, rslib.SETUP_CONFIG_KEYS):
+        F.missing("config: '%s' is not set" % k, "edit .rs/config.yaml")
+        bad = True
+    later = rslib.unset_keys(cfg, rslib.PLAN_CONFIG_KEYS)
+    if later:
+        F.warn("config: not set yet: %s" % ", ".join(later), "settle them in /rs-plan")
     for k, allowed in rslib.ENUMS.items():
         v = cfg.get(k)
         if v not in (None, "") and v not in allowed:
@@ -85,7 +87,7 @@ def check_setup(root, F):
             if name not in known:
                 F.warn("config: %s '%s' has no knowledge pack (known: %s)" % (
                     k, name, ", ".join(known)), "add a pack or fix the name")
-    if not isinstance(cfg.get("has_learning"), bool) and "has_learning" in cfg:
+    if cfg.get("has_learning") is not None and not isinstance(cfg.get("has_learning"), bool):
         F.missing("config: has_learning must be true or false", "edit .rs/config.yaml")
         bad = True
     if not bad:
@@ -103,6 +105,8 @@ def check_plan(root, cfg, state, F):
 
 
 def check_data(root, cfg, state, F):
+    for k in rslib.unset_keys(cfg, rslib.PLAN_CONFIG_KEYS):
+        F.missing("config: '%s' is not set" % k, "set it in .rs/config.yaml during /rs-plan")
     p = rslib.protocol_path(root)
     if not p.exists():
         F.missing("docs/protocol.md does not exist", "run /rs-plan")

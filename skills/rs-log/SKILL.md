@@ -4,8 +4,8 @@ description: Write to the append-only research journal of an rs project — note
 argument-hint: "[note text | summary]"
 compatibility: Needs a project created by /rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
 metadata:
-  version: "1.0"
-  last-reviewed: "2026-11-12"
+  version: "1.1"
+  last-reviewed: "2026-11-16"
 ---
 
 # rs-log: research journal
@@ -49,7 +49,9 @@ When the user dictates a note, write it in their words; add refs, do not embelli
 ## Periodic summary
 
 Due after `track.summary_every` finished runs (default 5); `rs_run.py finish` and `rs_status.py`
-say when.
+say when. Write it yourself at a natural pause (a line of runs finished, the session winding
+down) without asking, and tell the user in one line that it is there. Never interrupt what the
+user is doing for it.
 
 1. `python .rs/bin/rs_journal.py facts` prints the runs since the last summary with Δ and verdicts,
    the current best run, new decisions/dead ends/questions, and open questions.
@@ -59,7 +61,7 @@ say when.
      "inconclusive (within noise)");
    - dead ends to record (add them as `deadend` entries too) and open questions;
    - the proposed next 1–3 runs and why.
-3. Show it to the user if they are present; then record it:
+3. Record it, then show the user its first lines:
    `python .rs/bin/rs_journal.py summary --text -` (stdin). This resets the counter.
 
 ## Other commands

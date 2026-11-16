@@ -1,11 +1,10 @@
 ---
 name: rs-write
 description: Write the paper from recorded results — a claims list where every claim is tied to run ids, verdicts, the test result or map accuracy, then tables, figures and text. Use only when the user asks to write the paper, a results section or the claims list.
-disable-model-invocation: true
 argument-hint: "[claims | section name]"
 metadata:
-  version: "1.0"
-  last-reviewed: "2026-11-12"
+  version: "1.1"
+  last-reviewed: "2026-11-16"
 ---
 
 # rs-write: claims first, then text
@@ -17,8 +16,8 @@ text is written from it. All commands are `python .rs/bin/<script>` from the pro
 
 1. `rs_check.py write` must print `READY`. If it is blocked, stop and name the missing step. A
    warning that the test set is not opened means every number is still a validation number: tell
-   the user, and let them decide whether to open it (`rs_state.py open-test --run NNN
-   --approved-by NAME`, once, for the final configuration) before final numbers are written.
+   the user which run you propose as final and why, and that `/rs-lock test` opens the test set
+   for it (once). Meanwhile write with validation numbers, labelled as such.
 2. `rs_ledger.py report`, so `experiments/REPORT.md` is current.
 3. Read `docs/protocol.md`, `experiments/REPORT.md`, `journal/INDEX.md`, and `docs/accuracy.md`
    when it exists. Read rs-valid for how to report accuracy, and rs-map when a product is described.
@@ -41,13 +40,16 @@ text is written from it. All commands are `python .rs/bin/<script>` from the pro
    - **inconclusive**: `within-noise` or `no-noise-estimate`. Not an improvement, not a "trend".
    - Evidence names run ids, the verdict word and the noise source. Numbers are copied from
      `rs_query.py` or `REPORT.md`, with the split named (val or test).
-   - A code with no finished run is listed as *not run*. `probe` runs are not evidence.
+   - A code with no finished run is listed as *not run*. `probe` runs are not evidence: a
+     finding seen only in a probe must be re-run under a plan code (amend the protocol if no code
+     covers it) before it can be claimed. Say which probes look worth that.
    - Map claims (area, accuracy) cite `docs/accuracy.md` and give the confidence interval.
    - Type is one of `method`, `validation`, `product`, `generalisation`, `trend`, `attribution`,
      `rare-event`, `novelty`, `release` (defined in [references/self-review.md](references/self-review.md)).
 
-2. **Show the claims to the user** and settle the story: which claims carry the paper, which
-   negative results are reported (all protocol codes are, at least in a table).
+2. **Choose the story yourself** from the claims: which claims carry the paper, which negative
+   results are reported (all protocol codes are, at least in a table). Write it at the top of
+   `paper/claims.md` in three plain sentences and go on; the user redirects you if they disagree.
 
 3. **Tables and figures.** Copy from script output: `REPORT.md` tables, `experiments/figures/`,
    `rs_accuracy.py` tables, product maps. Put figure files in `paper/figures/` with a line in
@@ -85,6 +87,6 @@ text is written from it. All commands are `python .rs/bin/<script>` from the pro
 
 ## Never
 
-- open the test set, re-evaluate on it, or pick the final run after seeing test numbers;
+- open the test set (only `/rs-lock test`, typed by the user), re-evaluate on it, or pick the final run after seeing test numbers;
 - drop a protocol code from the paper because its result was negative;
 - compute, average or round numbers yourself.

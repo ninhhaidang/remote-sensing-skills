@@ -1,7 +1,12 @@
 # Protocol — <project name>
 
-<!-- Template used by /rs-plan. Lock with: python .rs/bin/rs_state.py lock-protocol
+<!-- Template used by rs-plan. The user locks it by typing /rs-lock plan.
      Plan codes are defined by lines that START with the code (see "Plan"). -->
+
+## In short
+
+Three to five plain sentences for a reader who reads nothing else: what is tested, on which data,
+how it is judged (the one metric that decides), and what result would count as success.
 
 ## 1. Question
 
@@ -38,6 +43,10 @@ Sensors, dates, AOI, reference data and its source. Link `docs/data-card.md` onc
   noise floor turns out larger than this, the plan is revised before tuning starts.
 
 ## 6. Plan
+
+Each line is one promised run or set of runs. B = baseline (what we compare against),
+H = a hypothesis test (one change), A = ablation (remove one part of the full model). Every code
+is reported, including negative results.
 
 - **B1**: <baseline>. (main text)
 - **H1**: <hypothesis run(s)> — expected effect and why. (main text)
