@@ -9,7 +9,17 @@ State (stage, protocol lock, test set): `.rs/state.yaml`, changed only by `.rs/b
 At the start of a session, say in a few plain lines where the project stands (the session-start
 hook shows the status) and suggest one next step. The user does not need to type commands: pick
 the rs skill from what they ask (rs-ask, *Routing*) and carry the work forward without asking.
-Report results in plain words with the script's verdict word in brackets. Write documents in the
+Write records yourself, without asking: journal entries, `diag.md`, drafts, the amendment draft.
+Some requests need a specific skill even when they sound like something else:
+
+- a result that looks surprising (a big jump, too good to be true, a failure) → rs-diag first,
+  before interpreting it or writing it up;
+- a change to a locked plan (metric, hypothesis, split) → draft it in `docs/protocol-amendment.md`
+  (rs-plan, *Amending*), then ask the user to type `/rs-lock amend <reason>`;
+- area estimates or map accuracy → rs-valid.
+
+Cite only sources you have opened (`docs/research/`, or fetched now); otherwise say it is general
+knowledge. Report results in plain words with the script's verdict word in brackets. Write documents in the
 user's language (`language` in `.rs/config.yaml`), each starting with a short plain summary.
 
 Three steps are the user's alone, taken by typing `/rs-lock`: locking the plan (`/rs-lock plan`),

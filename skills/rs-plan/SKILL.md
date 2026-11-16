@@ -3,7 +3,7 @@ name: rs-plan
 description: Write and lock the research protocol docs/protocol.md — questions, hypotheses, validation design, primary metric and the coded plan (B#, H#, A#). Use when the user asks to plan the study, lock the protocol or amend a locked one, or when they want results that can go into the paper and no protocol is locked yet.
 argument-hint: "[amend]"
 metadata:
-  version: "1.2"
+  version: "1.3"
   last-reviewed: "2026-11-16"
 ---
 
@@ -22,21 +22,22 @@ Say this when probes exist, and use them to inform the plan, not to replace it.
 1. **Check.** `rs_check.py plan` must not be `BLOCKED` (fix `.rs/config.yaml` if it is).
    `rs_state.py show`: if `protocol_locked` is true, this is an amendment; go to *Amending*.
    If `rs_check.py setup` warns that profile fields are not set yet (`methods`, `goal`,
-   `data_mode`, `temporal`, `has_learning`), settle them with the user now and write them to
-   `.rs/config.yaml`: the protocol's required content depends on them, and locking refuses
-   without them.
+   `data_mode`, `temporal`, `has_learning`), propose values from what is known, write them to
+   `.rs/config.yaml` and list them as *(proposed)* in the hand-over: the protocol's required
+   content depends on them, and locking refuses without them. Do not stop to ask first.
 
 2. **Read.** `.rs/config.yaml`, `docs/research/options.md` and the notes it points to. Read the
    rs-valid skill (split design, metrics, map accuracy) and the rs-method packs named in `methods`
-   (baselines and parameters worth sweeping). If there are no research notes, say so and ask
-   whether to run `/rs-research` first or continue from what the user knows.
+   (baselines and parameters worth sweeping). If there are no research notes, draft anyway and
+   offer rs-research in the hand-over; do not wait for it.
 
 3. **Draft the whole of `docs/protocol.md`** from [assets/protocol.md](assets/protocol.md) in one
    go, from the research notes, the profile, the probes so far and the method packs. Do not
    interview the user section by section. Where you had to choose (the metric, the split unit,
    the smallest effect that matters, the codes), write the choice and a one-line reason and mark
-   it *(proposed)*; the user sees every such choice before locking. Ask a question only when no
-   reasonable default exists. Start the file with the *In short* paragraph: what is tested, how
+   it *(proposed)*; the user sees every such choice before locking. Where nothing reasonable can
+   be assumed (the area, the period, the reference data), still draft: write *(to confirm: …)* in
+   its place and ask about all of them together in the hand-over, after the draft exists. Start the file with the *In short* paragraph: what is tested, how
    it is judged, what would count as success, in plain words a reader outside the project gets.
    Write prose in the user's language (`language` in `.rs/config.yaml`, else the language they
    write in); keep codes, file names and metric keys as they are.

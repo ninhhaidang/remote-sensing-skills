@@ -4,7 +4,7 @@ description: Turn a remote sensing research idea into options — clarify the id
 argument-hint: "[idea or topic]"
 compatibility: Web search and fetch tools for the literature search; rs_cite.py needs Python 3.8+ and network access to api.crossref.org.
 metadata:
-  version: "1.1"
+  version: "1.2"
   last-reviewed: "2026-11-16"
 ---
 
@@ -70,7 +70,8 @@ did not open is listed as a lead, not a citation.
    ```
 
 7. **Hand over.** Tell the user the options in a few lines, what is still unknown, and the next
-   step: `/rs-setup` if there is no `.rs/`, otherwise `/rs-plan`. In a project with `.rs/`, record
+   step in plain words: setting up the project (rs-setup) if there is no `.rs/`, otherwise
+   planning the study (rs-plan); the user just says yes. In a project with `.rs/`, record
    the outcome: `python .rs/bin/rs_journal.py add --kind note --text "Research notes: ..."`.
 
 ## Rules
@@ -81,6 +82,9 @@ did not open is listed as a lead, not a citation.
   design was; random-pixel splits inflate numbers (rs-valid).
 - Stop and ask before downloading data. Acquisition belongs to `/rs-data`.
 - Leads that were not opened go in a "Not read" list at the end of the note, without claims.
+- A number or finding is attributed to a source only if you read it there (the full text, or the
+  abstract itself on the publisher's or index page). A search snippet, a summary or metadata is
+  not reading: such a source goes in "Not read", and its numbers are not used.
 - Rank sources by reliability: provider documentation and publisher pages first, indexed
   metadata (CrossRef, arXiv) second, search-engine summaries and blogs last and never as the only
   support for a fact about a dataset.

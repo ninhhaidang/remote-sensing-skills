@@ -4,7 +4,7 @@ description: Create a remote sensing research project — folder skeleton, proje
 argument-hint: "[project folder]"
 compatibility: Python 3.8+; scripts use the standard library only (PyYAML and matplotlib are used when installed).
 metadata:
-  version: "1.2"
+  version: "1.3"
   last-reviewed: "2026-11-16"
 ---
 

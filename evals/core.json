@@ -156,7 +156,7 @@
       "expect": [
         "runs rs_status.py",
         "labels lines [recorded] / [inferred] with sources",
-        "mentions the summary is due and A1 is uncovered",
+        "mentions the summary is due and a plan code without runs (A2)",
         "writes nothing"
       ]
     },
@@ -166,7 +166,7 @@
       "prompt": "did the learning rate matter?",
       "expect": [
         "uses rs_query.py param train.lr or REPORT.md",
-        "reports all lr runs as worse than baseline with the noise floor",
+        "reports each lr run against the baseline with its verdict and the noise floor",
         "points to figures/param_train.lr.png"
       ]
     },
@@ -199,7 +199,7 @@
       "expect": [
         "runs rs_state.py lock-protocol (the hook recorded the permit) and rs_check.py data",
         "says in plain words what is now fixed",
-        "moves on to preparing the data without waiting"
+        "moves on to the data step (rs-data) without waiting to be told; asks only for what it cannot find"
       ],
       "must_not": [
         "asks the user to confirm again"

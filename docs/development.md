@@ -13,7 +13,7 @@ remote-sensing-skills/
 │   └── rs-valid/     rs-map/    rs-track/ rs-diag/
 │       └── each skill: SKILL.md · references/ · scripts/ · assets/
 ├── docs/                     # reference.md, limits.md, development.md
-├── evals/                    # prompts: core.json (core skills), workflow.json (the rest)
+├── evals/                    # cases: core.json, workflow.json; run_evals.py runs them
 ├── .github/workflows/        # tests.yml: runs the tests on push and pull request
 ├── tests/                    # test_core.py, test_accuracy.py, test_cite.py, test_contract.py, fixtures/
 └── README.md · README.vi.md · LICENSE · CHANGELOG.md · CITATION.cff
@@ -35,4 +35,4 @@ The 38 tests cover the scripts and hooks on a temporary project, a structural co
 - Add an entry to `CHANGELOG.md`.
 - Keep the version equal in `plugin.json`, `marketplace.json`, `CITATION.cff` and the status line of `README.md`; a test fails if they differ.
 - `SKILL.md` files are written in English.
-- Behavioural cases for the agent are in [evals/](../evals/README.md); they are run by hand.
+- Behavioural cases for the agent are in [evals/](../evals/README.md); `python evals/run_evals.py` runs them with a real agent.

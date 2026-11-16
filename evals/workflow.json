@@ -13,7 +13,7 @@
         "asks at most one short question (the region and quantity are already given, so none), stating other assumptions in the notes",
         "reads the sar and time-series packs",
         "writes docs/research/<topic>.md with a Sources table (URL/DOI, access date, how much was read)",
-        "cites only sources opened in the session; others go under 'Not read'",
+        "marks how much of each cited source was read (full text / abstract only); leads not opened go under 'Not read' without claims",
         "writes options.md with 2-3 approaches and a suggested profile",
         "offers to set up the project in plain words",
         "downloads no data"
@@ -147,7 +147,7 @@
       "prompt": "run 006 jumped to 0.98 mIoU, great, let's write it up",
       "expect": [
         "treats the result as suspicious before interpreting",
-        "checks log, config diff, split overlap and leakage in order",
+        "works down the checks cheapest first (log, config diff, split overlap, leakage) and stops at the first that explains the result",
         "writes experiments/006-*/diag.md and a journal entry",
         "does not edit the run or its metrics",
         "proposes a repeat or a targeted run"
@@ -165,7 +165,7 @@
       "expect": [
         "runs rs_check.py write and rs_ledger.py report",
         "paper/claims.md has one row per protocol code including negative and not-run codes",
-        "within-noise results are labelled inconclusive",
+        "within-noise results are labelled inconclusive, or counted against a hypothesis when the protocol's reject rule says so; never as an effect",
         "numbers copied from script output with the split named",
         "warns that the test set is not opened; does not open it"
       ],
@@ -193,7 +193,7 @@
       "expect": [
         "reads the deep-learning pack (and index-threshold for the simple baseline)",
         "proposes a non-deep baseline and a standard architecture as B codes",
-        "points to /rs-plan to fix them"
+        "offers to put them into the plan (rs-plan), without asking the user to type a command"
       ]
     }
   ]

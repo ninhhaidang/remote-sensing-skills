@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- **Evals run with a real agent.** `python evals/run_evals.py` builds each case's fixture state,
+  runs `claude -p` with only this plugin loaded and has a judge model grade `expect` / `must_not`.
+  `evals/fixtures/protocol.md` is a complete drafted protocol for the fixtures.
+- **Fewer stops to ask** (found by the evals). rs-plan drafts the protocol even when the area or
+  reference data are unknown, marking them *(to confirm)*; the project CLAUDE.md tells the agent
+  to write records itself, to route surprising results to rs-diag, to draft amendments in
+  `docs/protocol-amendment.md` before `/rs-lock amend`, and to cite only sources it opened.
+  rs-research hands over in plain words and does not use numbers from search snippets.
+- `/rs-lock` checked in a real Claude Code session (docs/limits.md). CI pinned to ubuntu-24.04
+  for Python 3.9.
+
 ## 0.6.0 — 2026-11-16
 
 Simpler to use: say what you want, explore before planning, rigour where it matters (the paper).
