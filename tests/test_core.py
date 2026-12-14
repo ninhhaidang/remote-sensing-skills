@@ -111,7 +111,7 @@ class SetupTest(unittest.TestCase):
 
     def test_skeleton(self):
         d = self.p.dir
-        for rel in [".rs/config.yaml", ".rs/state.yaml", ".rs/bin/rs_run.py", "CLAUDE.md",
+        for rel in [".rs/config.yaml", ".rs/state.yaml", ".rs/bin/rs_run.py", "AGENTS.md", "CLAUDE.md",
                     "journal/INDEX.md", "experiments/ledger.csv", "src/rsproj/__init__.py",
                     "data/raw/.gitkeep", ".gitignore"]:
             self.assertTrue((d / rel).exists(), rel)
@@ -124,7 +124,8 @@ class SetupTest(unittest.TestCase):
         cfg = (self.p.dir / ".rs" / "config.yaml").read_text()
         sh([INIT, "--root", self.p.dir, "--name", "other"], cwd=self.p.dir)
         self.assertEqual(cfg, (self.p.dir / ".rs" / "config.yaml").read_text())
-        self.assertEqual(1, (self.p.dir / "CLAUDE.md").read_text().count("rs-skills:begin"))
+        self.assertEqual(1, (self.p.dir / "AGENTS.md").read_text().count("rs-skills:begin"))
+        self.assertEqual("@AGENTS.md\n", (self.p.dir / "CLAUDE.md").read_text())
 
     def test_checks_block_until_ready(self):
         r = self.p.bin("rs_check.py", "exp", check=False)
@@ -183,7 +184,7 @@ class ExploreFirstTest(unittest.TestCase):
             text, _ = rslib.set_yaml_value(text, k, v)
         cfg.write_text(text)
         r = self.bin("rs_state.py", "lock-protocol", check=False)
-        self.assertIn("/rs-lock plan", r.stderr)  # the agent cannot lock on its own
+        self.assertIn("no permit", r.stderr)  # the agent cannot lock on its own
         self.bin("rs_state.py", "permit", "plan")
         self.bin("rs_state.py", "lock-protocol")
         self.assertEqual(self.bin("rs_check.py", "data").returncode, 0)
@@ -337,7 +338,7 @@ class RunTest(unittest.TestCase):
     def test_test_set_once_and_leak_detection(self):
         b = self.p.bin
         r = b("rs_state.py", "open-test", "--run", "0", check=False)
-        self.assertIn("/rs-lock test", r.stderr)
+        self.assertIn("no permit", r.stderr)
         b("rs_state.py", "permit", "test", "5")
         r = b("rs_state.py", "open-test", "--run", "0", check=False)
         self.assertIn("not 0", r.stderr)
@@ -584,11 +585,11 @@ class FlexibleUseTest(unittest.TestCase):
             self.assertFalse((d / "src").exists())
             self.assertFalse((d / "configs").exists())
             self.assertTrue((d / ".rs" / "bin" / "rs_run.py").exists())
-            text = (d / "CLAUDE.md").read_text()
+            text = (d / "AGENTS.md").read_text()
             self.assertIn("keeps its own layout", text)
             self.assertNotIn("<!-- if:", text)
             self.assertNotIn("src/rsproj", text)
-            self.assertNotIn("keeps its own layout", (self.p.dir / "CLAUDE.md").read_text())
+            self.assertNotIn("keeps its own layout", (self.p.dir / "AGENTS.md").read_text())
         finally:
             shutil.rmtree(d, ignore_errors=True)
 
@@ -605,6 +606,67 @@ class FlexibleUseTest(unittest.TestCase):
             self.assertIn("official", q.bin("rs_check.py", "exp", check=False).stdout)
         finally:
             q.cleanup()
+
+
+class AnyHarnessTest(unittest.TestCase):
+    """Without hooks: quoted confirmations, script-side integrity checks, any skills folder."""
+
+    def setUp(self):
+        self.p = Project()
+
+    def tearDown(self):
+        self.p.cleanup()
+
+    def test_quoted_confirmation_without_hooks(self):
+        b = self.p.bin
+        shutil.copy(FIX / "protocol.md", self.p.dir / "docs" / "protocol.md")
+        r = b("rs_state.py", "permit", "plan", "--quote", "đồng ý", check=False)
+        self.assertIn("not the user's plain yes", r.stderr)  # nothing was asked
+        b("rs_state.py", "ask", "plan")
+        r = b("rs_state.py", "permit", "plan", "--quote", "ok but change the metric first", check=False)
+        self.assertIn("not the user's plain yes", r.stderr)
+        r = b("rs_state.py", "permit", "plan", "--quote", "đồng ý", check=False)
+        self.assertIn("not the user's plain yes", r.stderr)  # the non-yes cancelled the request
+        b("rs_state.py", "ask", "plan")
+        b("rs_state.py", "permit", "plan", "--quote", "Đồng ý, khóa đi")
+        self.assertFalse((self.p.dir / ".rs" / "permit_request.json").exists())
+        b("rs_state.py", "lock-protocol")
+        journal = "".join(f.read_text() for f in (self.p.dir / "journal").glob("2*.md"))
+        self.assertIn("\u00abĐồng ý, khóa đi\u00bb (quoted by the agent)", journal)
+        b("rs_state.py", "permit", "test", "--quote", "/rs-lock test 000")  # typed by the user
+        self.assertEqual(rslib.read_json(self.p.dir / ".rs" / "permit.json")["arg"], "000")
+
+    def test_edited_metrics_are_caught_without_the_guard(self):
+        self.p.ready()
+        shutil.copy(FIX / "base.yaml", self.p.dir / "configs" / "exp" / "base.yaml")
+        self.p.bin("rs_run.py", "new", "--slug", "base", "--from", "configs/exp/base.yaml", "--code", "B1")
+        self.p.train(0)
+        self.assertEqual(self.p.bin("rs_check.py", "all").returncode, 0)
+        m = rslib.resolve_run(self.p.dir, 0) / "metrics.json"
+        m.write_text(m.read_text().replace("0.6", "0.9"))
+        r = self.p.bin("rs_check.py", "all", check=False)
+        self.assertIn("metrics.json changed after the run finished", r.stdout)
+
+    def test_skills_installed_in_any_folder(self):
+        d = Path(tempfile.mkdtemp(prefix="rs-test-"))
+        try:
+            skills = d / "agent-home" / "my-skills"  # e.g. .agents/skills, ~/.cursor/skills
+            shutil.copytree(REPO / "skills", skills)
+            proj = d / "proj"
+            proj.mkdir()
+            sh([skills / "rs-setup" / "scripts" / "rs_init.py", "--root", proj, "--sensors", "sar",
+                "--task", "segmentation"], cwd=proj)
+            self.assertEqual((proj / ".rs" / "bin" / "SOURCE").read_text().strip(), str(skills.resolve()))
+            self.assertEqual(sh([proj / ".rs" / "bin" / "rs_status.py", "--brief"], cwd=proj).stdout.count("refresh"), 0)
+            lib = skills / "rs-setup" / "scripts" / "rslib.py"  # the skills are upgraded
+            lib.write_text(lib.read_text().replace('VERSION = "%s"' % rslib.VERSION, 'VERSION = "9.9.9"'))
+            out = sh([proj / ".rs" / "bin" / "rs_status.py", "--brief"], cwd=proj).stdout
+            self.assertIn("installed skills are 9.9.9: refresh it first", out)
+            r = sh([skills / "rs-setup" / "scripts" / "rs_init.py", "--root", proj, "--project-hooks"],
+                   cwd=proj, check=False)
+            self.assertIn("Claude Code plugin install", r.stderr)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
 
 
 if __name__ == "__main__":

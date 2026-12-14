@@ -1,11 +1,10 @@
 ---
 name: rs-valid
 description: Knowledge on validation in remote sensing — keeping calibration, validation and test data independent under spatial and temporal autocorrelation, choosing metrics per task, and map accuracy assessment with area estimation (rs_accuracy.py). Use when designing a split, choosing or reporting metrics, opening the test set, or assessing the accuracy of a map product. For comparing runs and the noise floor, use rs-track.
-user-invocable: false
-compatibility: Needs a project created by /rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
+compatibility: Needs a project created by rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
 metadata:
-  version: "1.2"
-  last-reviewed: "2026-12-14"
+  version: "1.3"
+  last-reviewed: "2026-12-15"
 ---
 
 # rs-valid: independent validation, metrics, map accuracy

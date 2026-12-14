@@ -2,8 +2,9 @@
 """Create (or complete) an rs project skeleton. Safe to re-run: existing files
 are never overwritten, except .rs/bin/ with --refresh-bin.
 
-Usage (from the plugin):
-  python <plugin>/skills/rs-setup/scripts/rs_init.py --root PATH --name NAME \
+Usage (<skills> is the folder holding the installed rs-* skills, e.g. .agents/skills,
+~/.claude/skills or the plugin's skills/; every rs skill must be installed there):
+  python <skills>/rs-setup/scripts/rs_init.py --root PATH --name NAME \
       --sensors sar,multispectral --task segmentation \
       [--methods deep-learning --goal method --data-mode self-prepared --temporal series \
        --has-learning true] [--crs EPSG:32648] [--adopt] [--git] [--project-hooks] [--dry-run]
@@ -11,9 +12,13 @@ Usage (from the plugin):
   Profile fields left out stay null; rs_check asks for them before the protocol is locked.
   goal, data_mode and temporal take a comma-separated list when more than one applies.
   --adopt keeps an existing codebase's own layout: only .rs/, docs/, experiments/, journal/
-  and paper/ are added, and CLAUDE.md describes running the project's own command.
+  and paper/ are added, and AGENTS.md describes running the project's own command.
 
-  python <plugin>/skills/rs-setup/scripts/rs_init.py --root PATH --refresh-bin
+  The agent rules go to AGENTS.md (read by most coding agents); CLAUDE.md gets a line importing
+  it (@AGENTS.md) for Claude Code. A project whose AGENTS.md or CLAUDE.md already holds the rs
+  block keeps it.
+
+  python <skills>/rs-setup/scripts/rs_init.py --root PATH --refresh-bin
 """
 import argparse
 import json
@@ -28,8 +33,10 @@ _here = Path(__file__).resolve().parent
 sys.path.insert(0, str(_here))
 import rslib  # noqa: E402
 
-PLUGIN_ROOT = _here.parents[2]
+SKILLS_ROOT = _here.parents[1]  # the folder holding all rs-* skills, whatever the harness calls it
+PLUGIN_ROOT = _here.parents[2]  # only a Claude Code plugin install has hooks/ here
 ASSETS = _here.parent / "assets"
+BLOCK = "<!-- rs-skills:begin -->"
 
 # runtime scripts copied into <project>/.rs/bin (source skill, file)
 BIN_FILES = [
@@ -86,9 +93,9 @@ def yaml_list(csv):
     return "[%s]" % ", ".join(items)
 
 
-def claude_md(name, adopt):
-    """The CLAUDE.md asset with the code-layout section that fits the project."""
-    text = (ASSETS / "CLAUDE.md").read_text(encoding="utf-8").replace("__NAME__", name)
+def agents_md(name, adopt):
+    """The AGENTS.md asset with the code-layout section that fits the project."""
+    text = (ASSETS / "AGENTS.md").read_text(encoding="utf-8").replace("__NAME__", name)
     keep, drop = ("adopt", "standard") if adopt else ("standard", "adopt")
     text = re.sub(r"<!-- if:%s -->.*?<!-- end -->\n" % drop, "", text, flags=re.S)
     return re.sub(r"<!-- (if:%s|end) -->\n" % keep, "", text)
@@ -116,19 +123,20 @@ def build_config(a):
 
 def copy_bin(root, P, with_hooks):
     for skill, fname in BIN_FILES:
-        src = PLUGIN_ROOT / "skills" / skill / "scripts" / fname
+        src = SKILLS_ROOT / skill / "scripts" / fname
         if not src.exists():
-            raise rslib.RSError("plugin file missing: %s" % src)
+            raise rslib.RSError("%s is missing: install every rs-* skill side by side in %s "
+                                "(rs-setup copies scripts from the others)" % (src, SKILLS_ROOT))
         P.copy(src, root / ".rs" / "bin" / fname)
     if with_hooks:
+        if not (PLUGIN_ROOT / "hooks").is_dir():
+            raise rslib.RSError("--project-hooks needs the Claude Code plugin install (its hooks/ "
+                                "folder); other harnesses work without hooks")
         for fname in HOOK_FILES:
             P.copy(PLUGIN_ROOT / "hooks" / fname, root / ".rs" / "bin" / fname)
-    version = "unknown"
-    try:
-        version = json.loads((PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
-    except Exception:
-        pass
-    P.write(root / ".rs" / "bin" / "VERSION", "remote-sensing-skills %s\n" % version, overwrite=True)
+    P.write(root / ".rs" / "bin" / "VERSION", "remote-sensing-skills %s\n" % rslib.VERSION, overwrite=True)
+    # where the skills live, so rs_status.py can say when they were upgraded and .rs/bin is stale
+    P.write(root / ".rs" / "bin" / "SOURCE", "%s\n" % SKILLS_ROOT, overwrite=True)
 
 
 def write_project_hooks(root, P):
@@ -209,16 +217,16 @@ def main():
         "updated: null", "updated: %s" % rslib._yaml_scalar_text(ts))
     P.write(root / ".rs" / "state.yaml", state)
 
-    cl = claude_md(a.name or root.name, a.adopt)
-    cpath = root / "CLAUDE.md"
-    if cpath.exists():
-        cur = cpath.read_text(encoding="utf-8")
-        if "<!-- rs-skills:begin -->" not in cur:
-            P.write(cpath, cur.rstrip() + "\n\n" + cl, overwrite=True)
-        else:
-            P.log.append("keep   %s" % cpath)
+    apath, cpath = root / "AGENTS.md", root / "CLAUDE.md"
+    acur = apath.read_text(encoding="utf-8") if apath.exists() else ""
+    ccur = cpath.read_text(encoding="utf-8") if cpath.exists() else ""
+    if BLOCK in acur or BLOCK in ccur:
+        P.log.append("keep   %s (already holds the rs rules)" % (apath if BLOCK in acur else cpath))
     else:
-        P.write(cpath, cl)
+        block = agents_md(a.name or root.name, a.adopt)
+        P.write(apath, (acur.rstrip() + "\n\n" + block) if acur else block, overwrite=True)
+        if "@AGENTS.md" not in ccur:  # Claude Code reads CLAUDE.md, and imports what it names
+            P.write(cpath, (ccur.rstrip() + "\n\n@AGENTS.md\n") if ccur else "@AGENTS.md\n", overwrite=True)
 
     gi = root / ".gitignore"
     want = (ASSETS / "gitignore").read_text(encoding="utf-8")

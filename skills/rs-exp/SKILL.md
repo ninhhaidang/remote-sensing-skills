@@ -1,11 +1,10 @@
 ---
 name: rs-exp
 description: Run one experiment or processing run in an rs project — pick the parent run and the single parameter to change, create the run with rs_run.py, execute it, record metrics, rebuild the ledger and report the verdict against the noise floor. Use when the user wants to run, try, test, tune, ablate, sweep or re-run something in a project that has .rs/.
-argument-hint: "[what to try, e.g. 'lr 3e-4 on top of 012' or 'baseline B1']"
-compatibility: Needs a project created by /rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
+compatibility: Needs a project created by rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
 metadata:
-  version: "1.3"
-  last-reviewed: "2026-12-14"
+  version: "1.4"
+  last-reviewed: "2026-12-15"
 ---
 
 # rs-exp: one run, one change
@@ -134,7 +133,7 @@ Never re-run a finished or failed run and never edit its `config.yaml`. Create a
 The scripts journal every creation and finish automatically. Add your interpretation with
 `rs_journal.py add`: an observation as `note`, a choice about what to do next as `decision`, an idea
 that is ruled out as `deadend`, something reusable as `lesson`, an open issue as `question` (see
-rs-log). If the finish message says a summary is due, run `/rs-log summary` before the next run.
+rs-log). If the finish message says a summary is due, write the journal summary (rs-log) at the next pause.
 
 ## Never
 

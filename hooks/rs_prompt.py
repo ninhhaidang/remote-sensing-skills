@@ -7,37 +7,26 @@
   `rs_state.py ask`. Any other answer cancels that request.
 
 Only the user's own prompt reaches this hook, so the agent cannot grant itself a lock.
+Harnesses without this hook use `rs_state.py permit ... --quote` instead (see rs-lock).
 Prints nothing for any other prompt."""
 import json
 import os
-import re
 import subprocess
 import sys
 import time
-import unicodedata
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_here = os.path.dirname(os.path.abspath(__file__))
+# rslib sits next to this file in .rs/bin (--project-hooks), or in the plugin's rs-setup skill
+sys.path[:0] = [_here, os.path.join(_here, os.pardir, "skills", "rs-setup", "scripts")]
 from session_start import find_root  # noqa: E402
-
-LOCK = re.compile(r"^\s*/(?:[\w.-]+:)?rs-lock\b[ \t]*(\S*)[ \t]*(.*)$", re.S)
-REQUEST_TTL_S = 30 * 60
-# A yes is a short message made only of these words, with at least one that means yes, so that
-# "ok but change the metric first" or "khóa luận..." never count.
-FILLER = set("it the please plan test now đi luôn nhé nha ạ rồi em anh chị mình kế hoạch".split())
-YES = set("yes y yep yeah yup ok okay oke okie sure confirm confirmed go ahead lock open "
-          "đồng ý ừ ừm ờ vâng dạ được đc chốt xác nhận khóa khoá mở".split())
+import rslib  # noqa: E402
 
 
-def is_yes(text):
-    words = re.findall(r"\w+", unicodedata.normalize("NFC", text).lower())
-    return 0 < len(words) <= 10 and set(words) <= YES | FILLER and bool(set(words) & YES)
-
-
-def permit(root, action, arg):
+def permit(root, action, arg, prompt):
     try:
         r = subprocess.run([sys.executable, os.path.join(root, ".rs", "bin", "rs_state.py"),
-                            "permit", action, arg], cwd=root, capture_output=True, text=True,
-                           timeout=15)
+                            "permit", action, arg, "--quote", prompt.strip()[:300], "--via", "hook"],
+                           cwd=root, capture_output=True, text=True, timeout=15)
         return (r.stdout or r.stderr).strip()
     except Exception as e:  # never block the user's prompt
         return "(could not record the permit: %s)" % e
@@ -60,19 +49,20 @@ def main():
         os.remove(req_path)
     except (OSError, ValueError):
         pass
-    m = LOCK.match(prompt)
+    m = rslib.LOCK_RE.match(prompt)
     if m:
         action, arg = m.group(1).lower(), m.group(2).strip()
         if action not in ("plan", "amend", "test"):
             print("/rs-lock needs one of: plan, amend, test. No permit was recorded.")
         else:
-            print(permit(root, action, arg))
+            print(permit(root, action, arg, prompt))
         return 0
-    if not req or time.time() - float(req.get("ts") or 0) > REQUEST_TTL_S:
+    if not req or time.time() - float(req.get("ts") or 0) > rslib.PERMIT_TTL_S:
         return 0
-    if is_yes(prompt):
+    if rslib.is_yes(prompt):
         print("The user confirmed the request (%s %s). %s Carry out the step now (rs-lock)." % (
-            req.get("action"), req.get("arg") or "", permit(root, req.get("action"), req.get("arg") or "")))
+            req.get("action"), req.get("arg") or "",
+            permit(root, req.get("action"), req.get("arg") or "", prompt)))
     else:
         print("The pending request (%s) was cancelled: the user did not answer yes. Ask again when "
               "it is settled." % req.get("action"))

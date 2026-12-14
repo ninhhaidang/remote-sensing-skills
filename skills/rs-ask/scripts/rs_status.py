@@ -3,12 +3,13 @@
 
 Usage:
   python .rs/bin/rs_status.py           # full status
-  python .rs/bin/rs_status.py --brief   # short form (used by the SessionStart hook)
+  python .rs/bin/rs_status.py --brief   # short form (session start)
 
 Every line is tagged [recorded] (read from a file, source given) or
 [inferred] (a rule-based suggestion from the recorded facts).
 """
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -55,22 +56,22 @@ def next_steps(root, cfg, state, rows, meta, open_q, F, nxt_step):
         out.append("check running run(s): %s" % ", ".join(r["name"] for r in running))
     due = rs_ledger.summary_due(root, rows)
     if due:
-        out.append("/rs-log summary: %d run(s) finished since the last summary" % due)
+        out.append("journal summary (rs-log): %d run(s) finished since the last one" % due)
     if locked and ok and not missing:
         codes = rslib.protocol_codes(root)
         done_codes = {r["code"] for r in rows if r["status"] == "done"}
         b_codes = [c for c in codes if c.startswith("B")]
         if b_codes and not (done_codes & set(b_codes)):
-            out.append("/rs-exp: run the baseline first (%s)" % ", ".join(b_codes))
+            out.append("run the baseline first (rs-exp): %s" % ", ".join(b_codes))
         else:
             todo = [c for c in codes if c not in done_codes]
             if todo:
-                out.append("/rs-exp: plan codes without a finished run: %s" % ", ".join(todo))
+                out.append("plan codes without a finished run (rs-exp): %s" % ", ".join(todo))
             elif rslib.profile_is(cfg, "goal", "application", "data-product") and not any(
                     p.is_file() and p.name != ".gitkeep" for p in (Path(root) / "products").rglob("*")):
                 out.append("produce the map product (rs-map) and assess its accuracy (rs-valid)")
             else:
-                out.append("all plan codes have runs: review REPORT.md; when results are final, /rs-write")
+                out.append("all plan codes have runs: review REPORT.md; when results are final, write (rs-write)")
         if not meta["noise_cfg"].get(meta["primary"]) and not meta["repeat_noise"] and \
                 any(r["status"] == "done" for r in rows):
             out.append("no noise estimate yet: add repeat runs of the baseline, at least 3 "
@@ -84,6 +85,21 @@ def next_steps(root, cfg, state, rows, meta, open_q, F, nxt_step):
     return out
 
 
+def stale_bin(root):
+    """A line when the installed skills are a newer version than this project's .rs/bin."""
+    try:  # SOURCE is written by rs_init.py: the folder the skills were installed in
+        src = Path((Path(root) / ".rs" / "bin" / "SOURCE").read_text(encoding="utf-8").strip())
+        lib = (src / "rs-setup" / "scripts" / "rslib.py").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    m = re.search(r'^VERSION = "([^"]+)"', lib, re.M)
+    if not m or m.group(1) == rslib.VERSION:
+        return None
+    return ("[inferred] .rs/bin is from %s but the installed skills are %s: refresh it first with "
+            "python %s --root . --refresh-bin" % (rslib.VERSION, m.group(1),
+                                                  src / "rs-setup" / "scripts" / "rs_init.py"))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--brief", action="store_true")
@@ -94,7 +110,7 @@ def main():
     pm = meta["primary"]
     hib = meta["higher_is_better"]
     locked, ok, pmsg = rslib.protocol_status(root, state)
-    L = []
+    L = [x for x in [stale_bin(root)] if x]
     goal = cfg.get("goal")
     L.append("[recorded] project %s — %s, goal %s; sensors %s; methods %s (.rs/config.yaml)" % (
         cfg.get("name"), cfg.get("task"), (", ".join(goal) if isinstance(goal, list) else goal) or "not set",

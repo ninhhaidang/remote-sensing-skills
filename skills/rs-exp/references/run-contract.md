@@ -53,7 +53,7 @@ One of:
 
 ### `test_metrics.json`
 
-Written only for the single run the user opened the test set for (`/rs-lock test`), with
+Written only for the single run the user opened the test set for (rs-lock), with
 `"split": "test"`. `rs_check.py` flags test metrics anywhere else as leakage.
 
 ## Exit code

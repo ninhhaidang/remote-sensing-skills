@@ -56,7 +56,7 @@ def check_setup(root, F):
     try:
         cfg = rslib.load_config(root)
     except rslib.RSError as e:
-        F.missing(str(e), "run /rs-setup")
+        F.missing(str(e), "set the project up (rs-setup)")
         return None, None
     except Exception as e:
         F.missing(".rs/config.yaml is not valid YAML: %s" % e, "fix the file")
@@ -72,7 +72,7 @@ def check_setup(root, F):
         bad = True
     later = rslib.unset_keys(cfg, rslib.PLAN_CONFIG_KEYS)
     if later:
-        F.warn("config: not set yet: %s" % ", ".join(later), "settle them in /rs-plan")
+        F.warn("config: not set yet: %s" % ", ".join(later), "settle them while planning (rs-plan)")
     for k, allowed in rslib.ENUMS.items():  # other values are allowed; the skills just do not branch on them
         v = cfg.get(k)
         other = [x for x in (v if isinstance(v, list) else [v]) if x not in (None, "") and x not in allowed]
@@ -102,15 +102,15 @@ def check_plan(root, cfg, state, F):
     if notes:
         F.ok("research notes: %d file(s) in docs/research/" % len(notes))
     else:
-        F.warn("no research notes in docs/research/", "run /rs-research (optional but recommended)")
+        F.warn("no research notes in docs/research/", "research first (rs-research; optional but recommended)")
 
 
 def check_data(root, cfg, state, F):
     for k in rslib.unset_keys(cfg, rslib.PLAN_CONFIG_KEYS):
-        F.missing("config: '%s' is not set" % k, "set it in .rs/config.yaml during /rs-plan")
+        F.missing("config: '%s' is not set" % k, "set it in .rs/config.yaml while planning (rs-plan)")
     p = rslib.protocol_path(root)
     if not p.exists():
-        F.missing("docs/protocol.md does not exist", "run /rs-plan")
+        F.missing("docs/protocol.md does not exist", "draft the plan (rs-plan)")
         return
     locked, ok, msg = rslib.protocol_status(root, state)
     if not locked:
@@ -122,12 +122,12 @@ def check_data(root, cfg, state, F):
         F.ok("protocol %s" % msg)
     codes = rslib.protocol_codes(root)
     if not codes:
-        F.missing("protocol has no plan codes (H1, B1, A1, ...)", "add coded items in /rs-plan")
+        F.missing("protocol has no plan codes (H1, B1, A1, ...)", "add coded items to the plan (rs-plan)")
     else:
         F.ok("protocol codes: %s" % ", ".join(codes))
     pm = rslib.get_dotted(cfg, "track.primary_metric")
     if not pm:
-        F.missing("track.primary_metric is not set in .rs/config.yaml", "set it during /rs-plan")
+        F.missing("track.primary_metric is not set in .rs/config.yaml", "set it while planning (rs-plan)")
     else:
         F.ok("primary metric: %s (%s is better)" % (
             pm, "higher" if rslib.get_dotted(cfg, "track.higher_is_better", True) else "lower"))
@@ -151,13 +151,13 @@ def _json_file(root, rel, F, fix):
 
 
 def check_exp(root, cfg, state, F):
-    _json_file(root, "data/manifest.json", F, "run /rs-data")
+    _json_file(root, "data/manifest.json", F, "prepare the data (rs-data)")
     if (Path(root) / "docs" / "data-card.md").exists():
         F.ok("docs/data-card.md present")
     else:
-        F.missing("docs/data-card.md does not exist", "run /rs-data")
+        F.missing("docs/data-card.md does not exist", "prepare the data (rs-data)")
     if cfg.get("has_learning"):
-        split = _json_file(root, "data/split.json", F, "run /rs-data (split calibration/validation/test)")
+        split = _json_file(root, "data/split.json", F, "make the split (rs-data)")
         if split is not None and rslib.profile_is(cfg, "data_mode", "public-benchmark"):
             if not (isinstance(split, dict) and split.get("official") is True):
                 F.missing("data_mode is public-benchmark but data/split.json is not marked "
@@ -189,7 +189,7 @@ def check_write(root, cfg, state, F):
     runs = rslib.load_runs(root)
     done = [r for r in runs if r["status"] == "done" and r["val"]]
     if not done:
-        F.missing("no finished run with metrics", "run /rs-exp")
+        F.missing("no finished run with metrics", "run experiments first (rs-exp)")
     else:
         F.ok("%d finished run(s)" % len(done))
     for rel in ("ledger.csv", "REPORT.md"):
@@ -225,6 +225,11 @@ def check_integrity(root, cfg, state, F):
             leaks.append(r["id"])
         if r["status"] == "done" and not r["val"] and r["run"].get("kind") != "process":
             F.warn("run %s is marked done but has no metrics.json" % r["id"])
+        digest, mfile = r["run"].get("metrics_sha256"), r["dir"] / "metrics.json"
+        if digest and (not mfile.exists() or rslib.sha256_file(mfile) != digest):
+            F.missing("run %s: metrics.json changed after the run finished" % r["id"],
+                      "restore it from the run's own output, or make a new run; numbers come "
+                      "from scripts, never from edits")
     if leaks:
         F.missing("test-set metrics found outside the approved test run: %s" % ", ".join(leaks),
                   "remove the leaked evaluation and tell the user; the test set may be compromised")

@@ -1,10 +1,9 @@
 ---
 name: rs-plan
 description: Write and lock the research protocol docs/protocol.md — questions, hypotheses, validation design, primary metric and the coded plan (B#, H#, A#). Use when the user asks to plan the study, lock the protocol or amend a locked one, or when they want results that can go into the paper and no protocol is locked yet.
-argument-hint: "[amend]"
 metadata:
-  version: "1.4"
-  last-reviewed: "2026-12-14"
+  version: "1.5"
+  last-reviewed: "2026-12-15"
 ---
 
 # rs-plan: write and lock the protocol

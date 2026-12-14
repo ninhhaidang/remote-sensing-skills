@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0 — 2026-12-15
+
+Works in any agent that reads Agent Skills, not only Claude Code; clearer instructions for the agent and a getting-started guide for people.
+
+- **Any agent.** Frontmatter keeps only the Agent Skills standard's fields (`argument-hint` and `user-invocable` removed). Skills name each other by name, not slash command. Install with `npx skills add ninhhaidang/remote-sensing-skills` or by copying `skills/` into the agent's skills folder; the Claude Code plugin still works as before and adds the hooks.
+- **Confirmation without hooks.** After the user's plain yes to `rs_state.py ask`, an agent without the prompt hook records it with `rs_state.py permit <step> --quote "<their words>"`. The script accepts only a plain yes to a pending request, or the typed `/rs-lock` words, and the journal entry of the lock, amendment or test opening keeps the quote. In Claude Code the guard still blocks the agent from recording a permit, so there the hook stays the only path.
+- **Checks that do not need the guard.** A finished run's `metrics.json` is hashed when it closes; `rs_check.py` reports it if it changes later.
+- **`AGENTS.md`.** `rs-setup` writes the project rules to `AGENTS.md`, read by most agents, and a `CLAUDE.md` holding `@AGENTS.md`. The rules now cover session start, the confirmation steps, and which command changes each protected file. Projects whose `CLAUDE.md` already has the rules keep them.
+- **Any skills folder.** `rs_init.py` copies the runtime scripts from the sibling skill folders, so it works from `.agents/skills/`, `~/.claude/skills/` and the like, and writes `.rs/bin/SOURCE`. `rs_status.py` then says when the installed skills are newer than `.rs/bin` and prints the refresh command (the session-start hook still refreshes it by itself in Claude Code).
+- **Docs.** New `docs/guide.md` and `docs/guide.vi.md`: install per agent, first session, what to say, decisions, where to look, FAQ. New `skills/rs-ask/references/operating.md` for agents: the model, what each step needs, where each fact lives, a run's life, hook vs. no hook, and what every script refusal means and what to do. README, reference and limits updated.
+- Tests: 46 (quoted confirmation, edited metrics, skills installed in any folder, `rslib.VERSION` agrees with the plugin).
+
 ## 0.7.0 — 2026-12-14
 
 More flexible and easier to use: steps in any order, a plain "yes" instead of a command, the

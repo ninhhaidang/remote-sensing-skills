@@ -14,9 +14,8 @@ import rs_accuracy  # noqa: E402
 import rs_init  # noqa: E402
 import rslib  # noqa: E402
 
-# The six fields of the Agent Skills specification, plus the Claude Code fields this plugin uses.
+# The six fields of the Agent Skills specification; harness-specific fields would break other agents.
 SPEC = {"name", "description", "license", "compatibility", "allowed-tools", "metadata"}
-CLAUDE_CODE = {"argument-hint", "disable-model-invocation", "user-invocable"}
 
 
 def frontmatter(path):
@@ -47,7 +46,7 @@ class Skills(unittest.TestCase):
                 self.assertEqual(fm.get("name"), d.name)
                 self.assertRegex(d.name, r"^[a-z0-9]+(-[a-z0-9]+)*$")
                 self.assertTrue(0 < len(fm.get("description", "")) <= 1024)
-                self.assertFalse(set(fm) - SPEC - CLAUDE_CODE, "unknown frontmatter field")
+                self.assertFalse(set(fm) - SPEC, "field outside the Agent Skills spec")
                 self.assertRegex(fm["metadata"].get("version", ""), r'^"\d+\.\d+"$')
                 self.assertRegex(fm["metadata"].get("last-reviewed", ""), r'^"\d{4}-\d{2}-\d{2}"$')
                 self.assertLessEqual(len(fm.get("compatibility", "")), 500)
@@ -117,7 +116,7 @@ class Repo(unittest.TestCase):
         changelog = re.search(r"^## (\d+\.\d+\.\d+)", (REPO / "CHANGELOG.md").read_text(), re.M).group(1)
         readme = re.search(r"\(v(\d+\.\d+\.\d+)\)", (REPO / "README.md").read_text(encoding="utf-8")).group(1)
         cff = re.search(r"^version: \"?([\d.]+)", (REPO / "CITATION.cff").read_text(), re.M).group(1)
-        self.assertEqual({plugin}, {market, changelog, readme, cff})
+        self.assertEqual({plugin}, {market, changelog, readme, cff, rslib.VERSION})
 
     def test_eval_cases_are_well_formed(self):
         skills = {d.name for d in skill_dirs()}

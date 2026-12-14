@@ -1,11 +1,10 @@
 ---
 name: rs-ask
 description: Answer questions about an rs project without changing anything — where it stands, what to do next, which run is best, what a parameter did, why a run was made, what was decided — with sources, and route requests to the right rs skill so the user never needs to name one. Use at the start of a session in a project with .rs/, whenever the user asks about progress, results, runs, history or next steps, and when they say what they want to do without naming a step.
-argument-hint: "[question]"
-compatibility: Needs a project created by /rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
+compatibility: Needs a project created by rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
 metadata:
-  version: "1.2"
-  last-reviewed: "2026-12-14"
+  version: "1.3"
+  last-reviewed: "2026-12-15"
 ---
 
 # rs-ask: read-only answers with sources
@@ -18,15 +17,22 @@ All commands are `python .rs/bin/<script>` from the project root.
 
 ## Start of session
 
-The SessionStart hook has usually shown `rs_status.py --brief`; run `rs_status.py` only if it
-did not or more detail is needed. Tell the user in 3–5 plain lines: where the project stands, the
-best result so far, anything running or blocked, and one suggested next step phrased as something
-they can just say yes to. Then follow their answer.
+If the session-start hook (Claude Code) already put `rs_status.py --brief` output in your context,
+use it; otherwise run `rs_status.py --brief` yourself. If its first line says `.rs/bin` is stale,
+run the refresh command it prints, then the status again. Run the full `rs_status.py` when more
+detail is needed. Tell the user in 3–5 plain lines: where the project stands, the best result so
+far, anything running or blocked, and one suggested next step phrased as something they can just
+say yes to. Then follow their answer.
+
+How the whole workflow fits together (stages, what counts as evidence, which file is the source
+of truth for what, and what each script refusal means) is in
+[references/operating.md](references/operating.md). Read it in your first session on a project,
+and whenever a script refuses and its message leaves the fix unclear.
 
 ## Routing
 
-The user speaks in intentions, not skill names. Pick the skill from what they say and use it;
-do not ask them to type a command.
+The user speaks in intentions, not skill names. Pick the skill from what they say, load it (by
+name from the skills available to you) and follow it; the user never needs to type a command.
 
 | They say something like | Use |
 |---|---|

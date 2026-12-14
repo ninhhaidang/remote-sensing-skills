@@ -15,8 +15,10 @@ import os
 import re
 import subprocess
 import time
+import unicodedata
 from pathlib import Path
 
+VERSION = "0.8.0"  # the plugin version; tests keep it equal to .claude-plugin/plugin.json
 RS_DIR = ".rs"
 
 STAGES = ["research", "setup", "plan", "data", "exp", "write"]
@@ -44,11 +46,23 @@ def profile_is(cfg, key, *values):
     return any(x in values for x in (v if isinstance(v, list) else [v]))
 
 
-# Decisions that are the user's to take. The UserPromptSubmit hook writes a permit when the user
-# types /rs-lock <action>, or answers yes to a request the agent made with `rs_state.py ask`;
-# rs_state.py refuses these actions without a fresh one.
+# Decisions that are the user's to take: rs_state.py refuses them without a fresh permit. The permit
+# records the user's own words: written by the UserPromptSubmit hook where the harness runs it, by
+# the agent quoting the user (`rs_state.py permit ... --quote`) where it does not, or by the user
+# in their own terminal.
 PERMIT_ACTIONS = ["plan", "amend", "test"]
 PERMIT_TTL_S = 30 * 60
+LOCK_RE = re.compile(r"^\s*[/$](?:[\w.-]+:)?rs-lock\b[ \t]*(\S*)[ \t]*(.*)$", re.S)
+# A yes is a short message made only of these words, with at least one that means yes, so that
+# "ok but change the metric first" or "khóa luận..." never count.
+_FILLER = set("it the please plan test now đi luôn nhé nha ạ rồi em anh chị mình kế hoạch".split())
+_YES = set("yes y yep yeah yup ok okay oke okie sure confirm confirmed go ahead lock open "
+           "đồng ý ừ ừm ờ vâng dạ được đc chốt xác nhận khóa khoá mở".split())
+
+
+def is_yes(text):
+    words = re.findall(r"\w+", unicodedata.normalize("NFC", text or "").lower())
+    return 0 < len(words) <= 10 and set(words) <= _YES | _FILLER and bool(set(words) & _YES)
 KNOWN_SENSORS = ["sar", "multispectral", "hyperspectral", "thermal", "lidar", "uav",
                  "dem", "passive-microwave", "altimetry", "atmosphere"]
 KNOWN_METHODS = ["deep-learning", "foundation-model", "classical-ml", "index-threshold",
@@ -94,11 +108,20 @@ def write_request(root, action, arg=""):
                                     "at": now_iso(), "ts": time.time()})
 
 
-def write_permit(root, action, arg=""):
+def write_permit(root, action, arg="", quote=None, via="terminal"):
     if action not in PERMIT_ACTIONS:
         raise RSError("permit action must be one of: %s" % ", ".join(PERMIT_ACTIONS))
     write_json(permit_path(root), {"action": action, "arg": (arg or "").strip()[:500],
+                                   "quote": (quote or "").strip()[:300] or None, "via": via,
                                    "at": now_iso(), "ts": time.time()})
+
+
+def confirmed_by(permit):
+    """How the user confirmed, for the journal."""
+    quote = permit.get("quote")
+    via = {"hook": "recorded by the hook", "agent": "quoted by the agent"}.get(
+        permit.get("via"), "in the user's own terminal")
+    return ("the user: \u00ab%s\u00bb (%s)" % (quote, via)) if quote else "the user (%s)" % via
 
 
 def check_permit(root, actions):
@@ -106,9 +129,10 @@ def check_permit(root, actions):
     p = read_json(permit_path(root), None) or {}
     fresh = time.time() - float(p.get("ts") or 0) < PERMIT_TTL_S
     if p.get("action") not in actions or not fresh:
-        raise RSError("this is the user's decision. Run rs_state.py ask %s, then ask them in one "
-                      "message; their 'yes' (or typing /rs-lock %s) confirms it for %d minutes. "
-                      "Do not do it for them." % (actions[0], actions[0], PERMIT_TTL_S // 60))
+        raise RSError("no permit: this is the user's decision. If you have not asked yet, run "
+                      "rs_state.py ask %s and ask them. If they already answered yes and no hook "
+                      "recorded it, run rs_state.py permit %s --quote \"<their exact words>\". "
+                      "Never confirm it for them." % (actions[0], actions[0]))
     return p
 
 
@@ -129,7 +153,7 @@ def find_root(start=None):
         if (q / RS_DIR / "state.yaml").is_file():
             return q
     raise RSError("Not inside an rs project (no .rs/state.yaml found above %s). "
-                  "Run /rs-setup first." % p)
+                  "Set the project up first (rs-setup)." % p)
 
 
 def read_json(path, default=None):
@@ -461,7 +485,7 @@ def add_yaml_key(text, dotted, new_raw):
 def load_config(root):
     p = Path(root) / RS_DIR / "config.yaml"
     if not p.exists():
-        raise RSError("Missing .rs/config.yaml. Run /rs-setup.")
+        raise RSError("Missing .rs/config.yaml. Set the project up first (rs-setup).")
     cfg = load_yaml(p)
     if not isinstance(cfg, dict):
         raise RSError(".rs/config.yaml must be a mapping")

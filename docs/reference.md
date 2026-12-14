@@ -9,7 +9,7 @@ You do not need to call these by name: say what you want and the agent picks one
 | Skill | Use it when | Writes |
 |---|---|---|
 | `rs-research` | You have an idea and need literature, data, methods | `docs/research/` |
-| `rs-setup` | Creating the project (asks only for name, sensors, task) | `.rs/`, folder skeleton, `CLAUDE.md` |
+| `rs-setup` | Creating the project (asks only for name, sensors, task) | `.rs/`, folder skeleton, `AGENTS.md` (and a `CLAUDE.md` that imports it) |
 | `rs-plan` | Writing and locking the research plan; settles the rest of the profile | `docs/protocol.md` |
 | `rs-data` | Preparing imagery and reference data, before or after the plan | `data/manifest.json`, `docs/data-card.md` |
 | `rs-exp` | Running an experiment (a probe when there is no plan code) or a processing run that makes data or a product | `experiments/NNN-name/`, ledger, report |
@@ -63,7 +63,7 @@ rs-write    ─► rs-valid · rs-map
 - **Numbers come from scripts.** The agent does not compute, round or tabulate them.
 - **Each run has a parent and changes one parameter.** Labelled exceptions: `sweep`, `bundle`, `repeat`, `probe`, `process`.
 - **A difference below the noise floor is not an improvement.** The floor is twice the standard deviation of the difference between two runs, estimated from repeats or from seeds; verdicts need at least three repeats of the baseline (or seeds).
-- **The plan and the primary metric are locked before results exist, by you.** `lock-protocol`, `unlock-protocol` and `open-test` need a permit that the UserPromptSubmit hook writes only from your own message: a plain yes to the request the agent just made (`rs_state.py ask`), or `/rs-lock`. Any other answer cancels the request; the guard stops the agent from writing a permit. The reason for a change goes to the journal.
+- **The plan and the primary metric are locked before results exist, by you.** `lock-protocol`, `unlock-protocol` and `open-test` need a permit that records your own words: a plain yes to the request the agent just made (`rs_state.py ask`), or `/rs-lock …`. In Claude Code the UserPromptSubmit hook writes it from your message and the guard stops the agent from writing one. In other agents the agent records it with `rs_state.py permit … --quote "<your words>"`, which accepts only a plain yes to a pending request or the typed `/rs-lock` words. Any other answer means no. Your words and the reason for a change go to the journal.
 - **Validation is independent of calibration. The test set opens once, when you confirm it.**
 - **The journal is append-only.**
 - **The agent carries the work forward on its own** and stops only for your decisions (rs-lock) and before anything expensive or irreversible.
@@ -71,9 +71,9 @@ rs-write    ─► rs-valid · rs-map
 - **Only sources that were opened are cited**, and each is checked with `rs_cite.py`.
 - **Every `rs-ask` answer cites its source** and says whether it is recorded, inferred or general knowledge.
 
-## The guard
+## Protected files
 
-The `rs_guard.py` hook blocks the agent from changing these directly:
+These change only through their command. In Claude Code the `rs_guard.py` hook blocks the agent from changing them directly; in other agents the project's `AGENTS.md` lists them, and `rs_check.py` catches an edited locked protocol, an edited `metrics.json` of a finished run (its sha256 is stored when the run closes) and test-set leaks.
 
 | File | Valid way to change it |
 |---|---|
@@ -84,9 +84,9 @@ The `rs_guard.py` hook blocks the agent from changing these directly:
 | `run.json`, `metrics.json`, `test_metrics.json` of each run | `rs_run.py` and the project's evaluate script |
 | `experiments/ledger.csv`, `REPORT.md`, `figures/`, each run's `README.md` | `rs_ledger.py` |
 | `docs/protocol.md` while locked | An amendment you confirm (rs-lock) |
-| `.rs/permit.json` (and running `rs_state.py permit` or `rs_prompt.py`) | Only you: a yes to the agent's request, `/rs-lock`, or `rs_state.py permit` in your own terminal |
+| `.rs/permit.json` (and, in Claude Code, running `rs_state.py permit` or `rs_prompt.py`) | Only you: a yes to the agent's request, `/rs-lock`, or `rs_state.py permit` in your own terminal; in other agents, the agent quoting your yes |
 
-It also blocks removing the folders that hold them (`data/`, `experiments/`, a run folder, `.rs/`). For Bash commands the check is a best-effort parse of the command line, so it is a guard rail against accidents, not a security boundary. Set `RS_GUARD_OFF=1` to disable it.
+The guard also blocks removing the folders that hold them (`data/`, `experiments/`, a run folder, `.rs/`). For Bash commands the check is a best-effort parse of the command line, so it is a guard rail against accidents, not a security boundary. Set `RS_GUARD_OFF=1` to disable it.
 
 ## The project profile
 
@@ -119,7 +119,8 @@ The standard layout (an adopted codebase keeps its own and gets only the rs fold
 
 ```text
 my-project/
-├── CLAUDE.md                 # code conventions, how to report and route requests
+├── AGENTS.md                 # rules for any agent: session start, confirmations, protected files, code layout
+├── CLAUDE.md                 # one line, @AGENTS.md, for Claude Code
 ├── .rs/
 │   ├── config.yaml           # project profile
 │   ├── state.yaml            # stage, protocol lock, test set opened or not
@@ -157,7 +158,7 @@ my-project/
 |---|---|---|
 | Answers | What changed and what happened | Why it was tried and what was learned |
 | Form | Tables, figures | Dated text |
-| Written by | Scripts, from each run's results | Every skill, and you through `/rs-log` |
+| Written by | Scripts, from each run's results | Every skill, and you by asking (rs-log) |
 | Holds | Parent run, changed parameter, old and new value, metric, difference, noise floor, verdict, compute hours | What was done, observed, decided, and what is next |
 
 The run folders are the only source of truth. `ledger.csv`, `REPORT.md` and the figures can be deleted and rebuilt at any time with `rs_ledger.py report`.

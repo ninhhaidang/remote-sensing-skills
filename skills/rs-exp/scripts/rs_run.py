@@ -325,6 +325,8 @@ def do_finish(root, d, info, status, note):
         t1 = datetime.datetime.fromisoformat(fin)
         hours = round((t1 - t0).total_seconds() / 3600.0, 4)
     info.update(status=status, finished=fin, compute_hours=hours, note=note or info.get("note"))
+    if m.exists():  # lets rs_check notice a metrics file changed after the run closed
+        info["metrics_sha256"] = rslib.sha256_file(m)
     rslib.write_json(d / "run.json", info)
     rows, meta = rs_ledger.build(root, quiet=True)
     row = next((r for r in rows if r["name"] == d.name), None)
@@ -339,8 +341,8 @@ def do_finish(root, d, info, status, note):
     print(msg)
     due = rs_ledger.summary_due(root, rows)
     if due:
-        print("Journal summary due (%d runs finished since the last one): write it with /rs-log "
-              "summary when convenient; it does not block the next run." % due)
+        print("Journal summary due (%d runs finished since the last one): write it (rs-log, "
+              "summary) when convenient; it does not block the next run." % due)
 
 
 def cmd_start(root, a):

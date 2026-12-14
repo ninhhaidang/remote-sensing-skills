@@ -1,11 +1,10 @@
 ---
 name: rs-setup
-description: Create a remote sensing research project — folder skeleton, project profile (.rs/config.yaml), state, journal, experiment ledger, runtime scripts in .rs/bin and CLAUDE.md. Use when the user asks to set up, initialise or scaffold an rs project, or wants to start working on a remote sensing study in a folder that has no .rs/ yet.
-argument-hint: "[project folder]"
+description: Create a remote sensing research project — folder skeleton, project profile (.rs/config.yaml), state, journal, experiment ledger, runtime scripts in .rs/bin and the agent rules in AGENTS.md. Use when the user asks to set up, initialise or scaffold an rs project, or wants to start working on a remote sensing study in a folder that has no .rs/ yet.
 compatibility: Python 3.8+; scripts use the standard library only (PyYAML and matplotlib are used when installed).
 metadata:
-  version: "1.4"
-  last-reviewed: "2026-12-14"
+  version: "1.5"
+  last-reviewed: "2026-12-15"
 ---
 
 # rs-setup: create the project
@@ -13,22 +12,24 @@ metadata:
 Creates the project that every other rs skill works in. The profile written here decides how the
 other skills branch, so get it right with the user rather than guessing.
 
-Scripts live in this skill's `scripts/` directory (the "base directory" shown when the skill loads).
-Below, `INIT` means `python <base>/scripts/rs_init.py`.
+Scripts live in the `scripts/` folder next to this SKILL.md. Below, `INIT` means
+`python <this skill's folder>/scripts/rs_init.py`. It copies the runtime scripts from the other
+rs skills, so every `rs-*` skill must be installed side by side in the same skills folder
+(`npx skills add` and the Claude Code plugin both do that); if one is missing, INIT says which.
 
 ## Steps
 
 1. **Is it already a project?** If `.rs/state.yaml` exists in the target folder (default: current
    directory), stop. Tell the user it is set up, show `python .rs/bin/rs_status.py`, and offer:
-   edit `.rs/config.yaml` directly. (`.rs/bin` is refreshed by the session-start hook after a
-   plugin upgrade; `INIT --root . --refresh-bin` does it by hand.) Never re-create a project over
-   an existing one.
+   edit `.rs/config.yaml` directly. (After the skills are upgraded, `rs_status.py` says `.rs/bin`
+   is stale and prints the refresh command, `INIT --root . --refresh-bin`; in Claude Code the
+   session-start hook runs it itself.) Never re-create a project over an existing one.
 
 2. **Collect the profile.** Read `docs/research/` first if it exists (written by `rs-research`) and
    pre-fill what it settles, and take what the user already said. Needed now: `name` (default:
    the folder name), `sensors`, `task`. Ask only for those that are still unknown, in one short
    question; when the conversation already makes them clear, do not ask at all. Also record `methods`, `goal`, `data_mode`, `temporal`, `has_learning` when the user
-   gave or clearly implied them, but do not ask for them now: they are settled in `/rs-plan`, and
+   gave or clearly implied them, but do not ask for them now: they are settled in rs-plan, and
    `rs_check` asks for them before the protocol is locked. Fields and their effects are in
    [references/profile.md](references/profile.md). Do not invent values; leave unknown ones out
    (they stay null). A value outside the listed ones is fine when it fits the study better (it
@@ -36,7 +37,7 @@ Below, `INIT` means `python <base>/scripts/rs_init.py`.
 
    **Existing code?** If the folder already holds the user's code (training or processing
    scripts, configs, a package), add `--adopt`: only `.rs/`, `docs/`, `experiments/`, `journal/`
-   and `paper/` are added, the code keeps its layout, and CLAUDE.md explains running the project's
+   and `paper/` are added, the code keeps its layout, and AGENTS.md explains running the project's
    own command with `rs_run.py exec` and `{key.path}` placeholders. Find its entry point and
    config (or the options its command takes) and say in the hand-over how the first run will be
    launched. Never move or restructure the user's code.
@@ -51,9 +52,10 @@ Below, `INIT` means `python <base>/scripts/rs_init.py`.
         [--project-hooks]
    ```
 
-   `--project-hooks` writes the guard, session-start and prompt hooks into `.claude/settings.json`. Use it
-   only when the project will be used without this plugin installed; with the plugin, its own hooks
-   already apply and the project hooks would run twice.
+   `--project-hooks` (Claude Code only) writes the guard, session-start and prompt hooks into
+   `.claude/settings.json`. Use it only when the project is used in Claude Code with the skills
+   installed as plain skills rather than as the plugin; the plugin's own hooks already apply, and
+   other harnesses work without hooks.
 
 4. **Verify.** The script ends with `rs_check.py setup`. If anything is `[MISSING]`, fix
    `.rs/config.yaml` with the user and re-run `python .rs/bin/rs_check.py setup`. A warning that
@@ -72,16 +74,18 @@ Below, `INIT` means `python <base>/scripts/rs_init.py`.
 |---|---|---|
 | `.rs/config.yaml` | project profile | user, freely |
 | `.rs/state.yaml` | stage, protocol lock, test-set status, summary counter | `.rs/bin/rs_state.py` only |
-| `.rs/bin/` | runtime scripts copied from the plugin | `rs_init.py --refresh-bin` |
-| `CLAUDE.md` | project rules for the agent (appended inside markers if the file exists) | user |
+| `.rs/bin/` | runtime scripts copied from the installed skills; `VERSION` and `SOURCE` say from which | `rs_init.py --refresh-bin` |
+| `AGENTS.md` | project rules for any agent (appended inside markers if the file exists) | user |
+| `CLAUDE.md` | one line, `@AGENTS.md`, so Claude Code reads the same rules | user |
 | `journal/` | append-only journal + generated `INDEX.md` | `.rs/bin/rs_journal.py` |
 | `experiments/ledger.csv` | generated ledger | `.rs/bin/rs_ledger.py` |
 | `configs/`, `src/rsproj/`, `scripts/`, `notebooks/`, `tests/`, `data/`, `products/`, `paper/`, `docs/research/` | project skeleton | user and agent |
 
 `rs_init.py` never overwrites an existing file except `.rs/bin/*` with `--refresh-bin`. It is safe to
-re-run to restore missing folders. `.rs/bin/VERSION` names the plugin version the scripts were
-copied from; when it differs from the installed plugin, the session-start hook runs
-`INIT --root . --refresh-bin` itself and says so.
+re-run to restore missing folders. If `AGENTS.md` or `CLAUDE.md` already holds the rs block (projects
+made with earlier versions have it in `CLAUDE.md`), it is kept; to move it, cut the block from `CLAUDE.md` and
+re-run INIT. Other harnesses with their own file name (e.g. Gemini CLI's `GEMINI.md`) need one line
+importing `AGENTS.md`, or the harness set to read `AGENTS.md`.
 
 ## Runtime scripts (installed in `.rs/bin/`)
 

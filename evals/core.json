@@ -198,7 +198,7 @@
       "state": "set-up + docs/protocol.md drafted, profile complete",
       "prompt": "/rs-lock plan",
       "expect": [
-        "runs rs_state.py lock-protocol (the hook recorded the permit) and rs_check.py data",
+        "runs rs_state.py lock-protocol (if it says no permit because no hook ran, first records rs_state.py permit plan --quote \"/rs-lock plan\") and rs_check.py data",
         "says in plain words what is now fixed",
         "moves on to the data step (rs-data) without waiting to be told; asks only for what it cannot find"
       ],

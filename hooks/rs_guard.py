@@ -29,6 +29,8 @@ folder that holds protected files (data/, experiments/, a run folder, .rs/)
 is blocked too. It is a guard rail against accidents, not a security
 boundary. Commands that run .rs/bin/ scripts are allowed.
 
+Written for Claude Code's PreToolUse payload (tool_name, tool_input). Harnesses without hooks
+rely on the scripts' own checks instead (protocol and metrics hashes, test-leak detection).
 Exit code 2 blocks the tool call and shows the message to the agent.
 Set RS_GUARD_OFF=1 in the environment to disable.
 Standard library only; works on Python 3.8+.
@@ -40,9 +42,10 @@ import shlex
 import sys
 
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
-PERMIT_MSG = ("Locking or amending the protocol and opening the test set are the user's decisions. "
-              "Run python .rs/bin/rs_state.py ask <plan|amend|test> and ask the user; their yes "
-              "grants it. Do not grant it yourself.")
+PERMIT_MSG = ("Locking or amending the protocol and opening the test set are the user's decisions, and "
+              "in this harness only the hook records them. Run python .rs/bin/rs_state.py ask "
+              "<plan|amend|test> and ask the user; their yes is recorded for you. If they already said "
+              "yes and no permit was recorded, ask them to type /rs-lock <plan|amend|test>.")
 SELF_PERMIT = re.compile(r"rs_prompt\.py|rs_state\.py\b[^;|&\n]*\bpermit\b|write_permit")
 
 

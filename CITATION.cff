@@ -5,8 +5,8 @@ type: software
 authors:
   - family-names: "Ninh"
     given-names: "Hai Dang"
-version: "0.7.0"
-date-released: "2026-12-14"
+version: "0.8.0"
+date-released: "2026-12-15"
 license: MIT
 repository-code: "https://github.com/ninhhaidang/remote-sensing-skills"
 keywords:

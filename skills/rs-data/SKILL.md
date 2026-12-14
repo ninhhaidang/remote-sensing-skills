@@ -1,10 +1,9 @@
 ---
 name: rs-data
 description: Prepare image data and reference data for an rs project — acquisition, preprocessing, stacking, reference data, the calibration/validation/test split, data/manifest.json and docs/data-card.md. Use when the user needs to download, preprocess, organise, stack or split data in a project that has .rs/.
-argument-hint: "[what to prepare]"
 metadata:
-  version: "1.2"
-  last-reviewed: "2026-12-14"
+  version: "1.3"
+  last-reviewed: "2026-12-15"
 ---
 
 # rs-data: data, manifest, split

@@ -1,10 +1,9 @@
 ---
 name: rs-write
 description: Write the paper — sections that need no results (introduction, study area, data, methods) at any time, and from recorded results a claims list where every claim is tied to run ids, verdicts, the test result or map accuracy, then results tables, figures and text. Use when the user asks to write or draft the paper, a section of it or the claims list.
-argument-hint: "[claims | section name]"
 metadata:
-  version: "1.2"
-  last-reviewed: "2026-12-14"
+  version: "1.3"
+  last-reviewed: "2026-12-15"
 ---
 
 # rs-write: claims first, then text
