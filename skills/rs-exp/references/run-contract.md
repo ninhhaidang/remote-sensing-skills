@@ -8,6 +8,12 @@ The run command receives the run directory, e.g. `python scripts/run.py --run-di
 
 - Read every parameter from `<run_dir>/config.yaml`. Do not read `configs/exp/*.yaml` directly
   during a run, and do not take parameters from the command line that are not in the config.
+- A script with its own command-line options (an existing codebase) does not need changing: pass
+  the run's values with placeholders, e.g.
+  `rs_run.py exec 7 -- python train.py --lr {train.lr} --epochs {train.epochs} --out {run_dir}`.
+  `{key.path}` is any value in `<run_dir>/config.yaml` (lists and booleans are written as JSON:
+  `[1, 2]`, `true`); text that is not a config key is left as it is. The config then lists exactly
+  the options the command takes, so it stays the record of the run.
 - Paths to data come from the config or from `.rs/config.yaml` `paths.*`; no absolute paths in code.
 - The environment also has `RS_RUN_DIR`, `RS_RUN_ID`, `RS_CONFIG`.
 - Seeds come from the config (e.g. `train.seed`) or from `run.json` `seeds`.
@@ -18,7 +24,7 @@ Write everything inside `<run_dir>/`:
 
 | File | Required | Content |
 |---|---|---|
-| `metrics.json` | yes, for `done` | validation metrics, format below |
+| `metrics.json` | yes, for `done` (not for a `process` run) | validation metrics, format below. A command that writes them elsewhere: add `--metrics <file>` to `exec` or `finish` and the file is copied here |
 | `log.txt` | written by `rs_run.py exec` | stdout and stderr |
 | `eval/` | optional | confusion matrices, per-class or per-region tables, plots |
 | `checkpoints/`, `preds/` | optional | large files; ignored by git by default |
@@ -47,10 +53,10 @@ One of:
 
 ### `test_metrics.json`
 
-Written only for the single run the user opened the test set for (`/rs-lock test`), with
+Written only for the single run the user opened the test set for (rs-lock), with
 `"split": "test"`. `rs_check.py` flags test metrics anywhere else as leakage.
 
 ## Exit code
 
 0 on success. Anything else marks the run `failed`. Exiting 0 without `metrics.json` also marks it
-`failed`.
+`failed`, except for a `process` run.

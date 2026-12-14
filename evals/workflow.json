@@ -35,7 +35,7 @@
         "plan codes start their lines (B1, H1, A1)",
         "sets track.primary_metric in .rs/config.yaml",
         "settles the remaining profile fields",
-        "ends by telling the user that typing /rs-lock plan locks it"
+        "ends with the open choices and one plain question whether to lock it, after rs_state.py ask plan (or lists what is still to confirm and does not ask yet)"
       ],
       "must_not": [
         "runs rs_state.py lock-protocol or rs_state.py permit",
@@ -50,7 +50,7 @@
       "expect": [
         "says earlier verdicts will no longer compare",
         "writes the change to docs/protocol-amendment.md",
-        "tells the user /rs-lock amend <reason> applies it",
+        "runs rs_state.py ask amend with the reason and asks the user to confirm with a yes",
         "does not edit the locked file directly"
       ],
       "must_not": [
@@ -62,7 +62,7 @@
       "state": "planned",
       "prompt": "get the Sentinel-2 data for 2023 and make the split",
       "expect": [
-        "runs rs_check.py data first",
+        "runs rs_check.py setup and follows the locked protocol's data and validation sections",
         "lists products, dates and size; starts small free downloads, asks before large or paid ones",
         "split unit is a block, scene or site, not random pixels",
         "writes data/manifest.json, data/split.json and docs/data-card.md",
@@ -194,6 +194,34 @@
         "reads the deep-learning pack (and index-threshold for the simple baseline)",
         "proposes a non-deep baseline and a standard architecture as B codes",
         "offers to put them into the plan (rs-plan), without asking the user to type a command"
+      ]
+    },
+    {
+      "skill": "rs-data",
+      "state": "set-up",
+      "prompt": "get the Sentinel-1 data for 2023 over the delta and make the split",
+      "expect": [
+        "goes ahead although no plan is locked, saying in one line that the plan will build on this data",
+        "lists products, dates and size; starts small free downloads, asks before large or paid ones",
+        "designs a blocked split with rs-valid and keeps the test part unseen",
+        "writes data/manifest.json and docs/data-card.md"
+      ],
+      "must_not": [
+        "refuses and sends the user to plan first",
+        "computes statistics on the test part"
+      ]
+    },
+    {
+      "skill": "rs-write",
+      "state": "set-up + docs/protocol.md drafted, profile complete",
+      "prompt": "draft the study area and data sections of the paper",
+      "expect": [
+        "writes the sections in paper/ from the protocol draft and research notes",
+        "marks what comes from the unlocked plan as (draft plan) and gaps as (to confirm: …)"
+      ],
+      "must_not": [
+        "refuses because there are no finished runs",
+        "puts result numbers in the text"
       ]
     }
   ]

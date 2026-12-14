@@ -15,8 +15,10 @@ import os
 import re
 import subprocess
 import time
+import unicodedata
 from pathlib import Path
 
+VERSION = "0.8.0"  # the plugin version; tests keep it equal to .claude-plugin/plugin.json
 RS_DIR = ".rs"
 
 STAGES = ["research", "setup", "plan", "data", "exp", "write"]
@@ -37,17 +39,39 @@ def unset_keys(cfg, keys):
     return [k for k in keys if cfg.get(k) in (None, "", [])]
 
 
-# Decisions that are the user's to take. The UserPromptSubmit hook writes a permit when the user
-# types /rs-lock <action>; rs_state.py refuses these actions without a fresh one.
+def profile_is(cfg, key, *values):
+    """True when a profile field equals one of `values`, or is a list holding one of them
+    (e.g. data_mode: [cloud, self-prepared])."""
+    v = cfg.get(key)
+    return any(x in values for x in (v if isinstance(v, list) else [v]))
+
+
+# Decisions that are the user's to take: rs_state.py refuses them without a fresh permit. The permit
+# records the user's own words: written by the UserPromptSubmit hook where the harness runs it, by
+# the agent quoting the user (`rs_state.py permit ... --quote`) where it does not, or by the user
+# in their own terminal.
 PERMIT_ACTIONS = ["plan", "amend", "test"]
 PERMIT_TTL_S = 30 * 60
+LOCK_RE = re.compile(r"^\s*[/$](?:[\w.-]+:)?rs-lock\b[ \t]*(\S*)[ \t]*(.*)$", re.S)
+# A yes is a short message made only of these words, with at least one that means yes, so that
+# "ok but change the metric first" or "khóa luận..." never count.
+_FILLER = set("it the please plan test now đi luôn nhé nha ạ rồi em anh chị mình kế hoạch".split())
+_YES = set("yes y yep yeah yup ok okay oke okie sure confirm confirmed go ahead lock open "
+           "đồng ý ừ ừm ờ vâng dạ được đc chốt xác nhận khóa khoá mở".split())
+
+
+def is_yes(text):
+    words = re.findall(r"\w+", unicodedata.normalize("NFC", text or "").lower())
+    return 0 < len(words) <= 10 and set(words) <= _YES | _FILLER and bool(set(words) & _YES)
 KNOWN_SENSORS = ["sar", "multispectral", "hyperspectral", "thermal", "lidar", "uav",
                  "dem", "passive-microwave", "altimetry", "atmosphere"]
 KNOWN_METHODS = ["deep-learning", "foundation-model", "classical-ml", "index-threshold",
                  "physical-model", "time-series", "change-detection", "object-detection",
                  "insar", "restoration"]
 
-RUN_KINDS = ["baseline", "single", "sweep", "bundle", "repeat", "probe"]
+RUN_KINDS = ["baseline", "single", "sweep", "bundle", "repeat", "probe", "process"]
+# kinds that need no plan and never enter comparisons; process runs produce data or products, not metrics
+FREE_KINDS = ("probe", "process")
 RUN_STATUSES = ["planned", "running", "done", "failed", "aborted"]
 
 JOURNAL_KINDS = ["note", "run", "question", "answer", "decision", "deadend", "lesson",
@@ -72,11 +96,32 @@ def permit_path(root):
     return Path(root) / RS_DIR / "permit.json"
 
 
-def write_permit(root, action, arg=""):
+def request_path(root):
+    return Path(root) / RS_DIR / "permit_request.json"
+
+
+def write_request(root, action, arg=""):
+    """The agent asks; the user's next prompt confirms (hooks/rs_prompt.py) or cancels it."""
+    if action not in PERMIT_ACTIONS:
+        raise RSError("action must be one of: %s" % ", ".join(PERMIT_ACTIONS))
+    write_json(request_path(root), {"action": action, "arg": (arg or "").strip()[:500],
+                                    "at": now_iso(), "ts": time.time()})
+
+
+def write_permit(root, action, arg="", quote=None, via="terminal"):
     if action not in PERMIT_ACTIONS:
         raise RSError("permit action must be one of: %s" % ", ".join(PERMIT_ACTIONS))
     write_json(permit_path(root), {"action": action, "arg": (arg or "").strip()[:500],
+                                   "quote": (quote or "").strip()[:300] or None, "via": via,
                                    "at": now_iso(), "ts": time.time()})
+
+
+def confirmed_by(permit):
+    """How the user confirmed, for the journal."""
+    quote = permit.get("quote")
+    via = {"hook": "recorded by the hook", "agent": "quoted by the agent"}.get(
+        permit.get("via"), "in the user's own terminal")
+    return ("the user: \u00ab%s\u00bb (%s)" % (quote, via)) if quote else "the user (%s)" % via
 
 
 def check_permit(root, actions):
@@ -84,9 +129,10 @@ def check_permit(root, actions):
     p = read_json(permit_path(root), None) or {}
     fresh = time.time() - float(p.get("ts") or 0) < PERMIT_TTL_S
     if p.get("action") not in actions or not fresh:
-        raise RSError("this is the user's decision. They confirm it by typing /rs-lock %s "
-                      "(valid for %d minutes); do not do it for them." % (
-                          " or /rs-lock ".join(actions), PERMIT_TTL_S // 60))
+        raise RSError("no permit: this is the user's decision. If you have not asked yet, run "
+                      "rs_state.py ask %s and ask them. If they already answered yes and no hook "
+                      "recorded it, run rs_state.py permit %s --quote \"<their exact words>\". "
+                      "Never confirm it for them." % (actions[0], actions[0]))
     return p
 
 
@@ -107,7 +153,7 @@ def find_root(start=None):
         if (q / RS_DIR / "state.yaml").is_file():
             return q
     raise RSError("Not inside an rs project (no .rs/state.yaml found above %s). "
-                  "Run /rs-setup first." % p)
+                  "Set the project up first (rs-setup)." % p)
 
 
 def read_json(path, default=None):
@@ -389,12 +435,57 @@ def set_yaml_value(text, dotted, new_raw):
     raise RSError("key '%s' not found in config" % dotted)
 
 
+def add_yaml_key(text, dotted, new_raw):
+    """Add a key that is not in the YAML text yet, under its deepest existing parent block.
+    Returns the new text. Raises RSError if the key exists or a parent holds a value."""
+    keys = dotted.split(".")
+    if get_dotted(load_yaml_text(text), dotted, KeyError) is not KeyError:
+        raise RSError("key '%s' already exists; change it without '+'" % dotted)
+    lines = text.splitlines(True)
+    if lines and not lines[-1].endswith("\n"):
+        lines[-1] += "\n"
+    key_re = re.compile(r"^(\s*)([^\s:#\-\"'][^:#]*?)\s*:(\s+|$)(.*)$")
+    stack, at, ind, depth = [], len(lines), 0, 0  # insert at end of file, top level, by default
+    for idx, raw in enumerate(lines):
+        st = raw.strip()
+        if not st or st.startswith("#") or st.startswith("-"):
+            continue
+        m = key_re.match(raw.rstrip("\r\n"))
+        if not m:
+            continue
+        i = len(m.group(1))
+        while stack and stack[-1][0] >= i:
+            stack.pop()
+        stack.append((i, m.group(2).strip()))
+        path = [k for _, k in stack]
+        if path == keys[:len(path)] and len(path) > depth:
+            if _strip_comment(m.group(4)).strip():
+                raise RSError("'%s' holds a value, not a block; cannot add '%s' under it" % (
+                    ".".join(path), dotted))
+            depth, end = len(path), idx + 1
+            while end < len(lines) and (not lines[end].strip() or lines[end].lstrip().startswith("#")
+                                        or len(lines[end]) - len(lines[end].lstrip(" ")) > i):
+                end += 1
+            while end > idx + 1 and not lines[end - 1].strip():
+                end -= 1
+            kids = [l for l in lines[idx + 1:end] if l.strip() and not l.lstrip().startswith("#")]
+            at, ind = end, (len(kids[0]) - len(kids[0].lstrip(" "))) if kids else i + 2
+    new = []
+    for j, k in enumerate(keys[depth:]):
+        last = depth + j == len(keys) - 1
+        new.append("%s%s:%s\n" % (" " * (ind + 2 * j), k, (" " + new_raw) if last else ""))
+    out = "".join(lines[:at] + new + lines[at:])
+    if get_dotted(load_yaml_text(out), dotted, KeyError) is KeyError:
+        raise RSError("could not add '%s' to the config" % dotted)  # never write a broken config
+    return out
+
+
 # -------------------------------------------------------------- config/state
 
 def load_config(root):
     p = Path(root) / RS_DIR / "config.yaml"
     if not p.exists():
-        raise RSError("Missing .rs/config.yaml. Run /rs-setup.")
+        raise RSError("Missing .rs/config.yaml. Set the project up first (rs-setup).")
     cfg = load_yaml(p)
     if not isinstance(cfg, dict):
         raise RSError(".rs/config.yaml must be a mapping")
@@ -601,8 +692,8 @@ def change_label(run):
     ch = run.get("changes") or []
     if not ch:
         return ""
-    return "; ".join("%s: %s → %s" % (c["param"], fmt_val(c.get("old")), fmt_val(c.get("new")))
-                     for c in ch)
+    return "; ".join("%s: %s → %s" % (c["param"], "(new)" if c.get("added") else fmt_val(c.get("old")),
+                                      fmt_val(c.get("new"))) for c in ch)
 
 
 # ------------------------------------------------------------------- journal

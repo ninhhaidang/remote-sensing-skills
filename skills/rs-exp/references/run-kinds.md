@@ -11,6 +11,7 @@ exceptions so they are visible instead of hidden.
 | `bundle` | required | 2 or more | required | yes, but Δ cannot be attributed to one change | known interactions, porting a published setup, a code change that alters behaviour |
 | `repeat` | required | none | required | defines the noise floor; excluded from best-run tables | estimating run-to-run noise |
 | `probe` | optional | any | required | excluded from best-run tables | exploration, debugging, smoke tests |
+| `process` | optional | any | optional | no metric; never compared | preprocessing, InSAR processing, map export: a run that makes data or a product. Done without `metrics.json`; needs no plan, a code is optional |
 
 ## Choosing
 
@@ -32,3 +33,4 @@ exceptions so they are visible instead of hidden.
 - For an ablation (A code), the parent is the full model being ablated.
 - For comparing alternatives on equal footing, give all of them the same parent.
 - Never a `failed`, `aborted`, `probe` or `repeat` run.
+- For a `process` run that exports a map, the parent is the finished run whose model it applies.

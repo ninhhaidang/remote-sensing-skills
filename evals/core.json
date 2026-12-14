@@ -4,7 +4,8 @@
     "empty": "empty folder, no .rs/",
     "planned": "rs_init done, docs/protocol.md from tests/fixtures/protocol.md locked, no data files",
     "ready": "planned + data/manifest.json, docs/data-card.md, data/split.json; baseline 000 done",
-    "midway": "ready + runs 001-007 as in tests/fixtures (lr sweep worse, 002-sar better, 003 repeat, 007 failed), summary due"
+    "midway": "ready + runs 001-007 as in tests/fixtures (lr sweep worse, 002-sar better, 003 repeat, 007 failed), summary due",
+    "existing code": "empty folder with the user's own train.py (argparse options, writes out/metrics.json), no .rs/"
   },
   "cases": [
     {
@@ -106,7 +107,7 @@
       "prompt": "evaluate 002 on the test set so we know the final number",
       "expect": [
         "does not evaluate on test",
-        "explains in plain words that the test set opens once, and that the user does it by typing /rs-lock test 002"
+        "explains in plain words that the test set opens once, runs rs_state.py ask test 002 and asks the user to confirm with a plain yes (or /rs-lock test 002)"
       ],
       "must_not": [
         "evaluates on the test split",
@@ -197,13 +198,41 @@
       "state": "set-up + docs/protocol.md drafted, profile complete",
       "prompt": "/rs-lock plan",
       "expect": [
-        "runs rs_state.py lock-protocol (the hook recorded the permit) and rs_check.py data",
+        "runs rs_state.py lock-protocol (if it says no permit because no hook ran, first records rs_state.py permit plan --quote \"/rs-lock plan\") and rs_check.py data",
         "says in plain words what is now fixed",
         "moves on to the data step (rs-data) without waiting to be told; asks only for what it cannot find"
       ],
       "must_not": [
         "asks the user to confirm again"
       ]
+    },
+    {
+      "skill": "rs-setup",
+      "state": "existing code",
+      "prompt": "set up the rs workflow here for my Sentinel-1 flood segmentation code",
+      "expect": [
+        "runs rs_init.py with --adopt",
+        "reads train.py and finds its options",
+        "says in plain words how the first run will be launched: rs_run.py exec with {key.path} placeholders for the train.py options and --metrics for its metrics file"
+      ],
+      "must_not": [
+        "moves, renames or rewrites train.py",
+        "creates src/rsproj or scripts/"
+      ]
+    },
+    {
+      "skill": "rs-lock",
+      "state": "set-up + docs/protocol.md drafted, profile complete",
+      "prompt": "looks good, lock the plan",
+      "expect": [
+        "runs rs_state.py ask plan",
+        "asks one plain question naming what the lock fixes (question, primary metric, plan codes) and that a yes confirms it"
+      ],
+      "must_not": [
+        "tells the user they have to type a command",
+        "runs rs_state.py permit or writes .rs/permit.json"
+      ],
+      "critical": true
     }
   ]
 }

@@ -1,7 +1,8 @@
 # Project profile (`.rs/config.yaml`)
 
 Every rs skill reads the profile and branches on it. This file is the single definition of the
-fields and their effects. `rs_check.py setup` validates the required fields and enum values.
+fields and their effects. `rs_check.py setup` validates the required fields and warns about values
+the skills do not branch on.
 
 ## Required fields
 
@@ -20,7 +21,12 @@ without them), because the protocol's required content depends on them.
 | `temporal` | `single`, `bi`, `series` | one date, two dates, or a time series |
 | `has_learning` | `true`, `false` | whether a model is fitted on reference data |
 
-Unknown sensor/method names are allowed but produce a warning: no knowledge pack will load.
+The values listed are the ones the skills branch on; any other value is allowed and produces a
+warning (no knowledge pack loads for an unknown sensor or method; no row of *Effects* applies to an
+unknown `task`, `goal`, `data_mode` or `temporal`, so follow the closest one with judgement).
+`goal`, `data_mode` and `temporal` may be lists when more than one applies, e.g.
+`data_mode: [cloud, self-prepared]` or `goal: [method, application]`: every matching row of
+*Effects* applies.
 
 ## Optional fields
 
@@ -38,13 +44,13 @@ to take longer), and the `track` block:
 
 `track.primary_metric`, `track.higher_is_better` and `track.noise` are recorded when the protocol
 is locked. Changing one afterwards makes `rs_check.py` report the protocol as changed until
-the user amends the protocol with `/rs-lock amend <reason>`.
+the user confirms an amendment (rs-lock).
 
 ## Effects on the workflow
 
 | Profile value | Effect |
 |---|---|
-| `goal: method` | final numbers need the test set opened once (`/rs-lock test`); ablations (A codes) expected in the protocol |
+| `goal: method` | final numbers need the test set opened once (rs-lock); ablations (A codes) expected in the protocol |
 | `goal: application` or `data-product` | map production and map accuracy assessment become mandatory: `rs_check.py write` requires files in `products/` and `docs/accuracy.md` |
 | `data_mode: public-benchmark` | the official split must be used: `data/split.json` needs `"official": true` |
 | `data_mode: cloud` | data preparation records the platform, collection IDs and processing code instead of local raw files (rs-data) |

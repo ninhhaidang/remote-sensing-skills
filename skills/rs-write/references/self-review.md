@@ -82,5 +82,5 @@ Add the type to each row of `paper/claims.md`.
 For each concern at level 2 or 3, write in `paper/review.md`: the claim, the evidence, the
 alternative explanation, and the **smallest change** that resolves it — a new run, an added
 analysis, or a narrower sentence. Do not ask for an experiment because it would be interesting;
-say which uncertainty it removes. New runs go through `/rs-exp` with a plan code, which may need a
+say which uncertainty it removes. New runs go through rs-exp with a plan code, which may need a
 protocol amendment.

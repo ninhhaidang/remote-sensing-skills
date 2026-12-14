@@ -1,17 +1,17 @@
 ---
 name: rs-plan
 description: Write and lock the research protocol docs/protocol.md — questions, hypotheses, validation design, primary metric and the coded plan (B#, H#, A#). Use when the user asks to plan the study, lock the protocol or amend a locked one, or when they want results that can go into the paper and no protocol is locked yet.
-argument-hint: "[amend]"
 metadata:
-  version: "1.3"
-  last-reviewed: "2026-11-16"
+  version: "1.5"
+  last-reviewed: "2026-12-15"
 ---
 
 # rs-plan: write and lock the protocol
 
-The protocol fixes, before any result exists, what will be tested and how it will be judged.
-`rs_run.py` refuses plan codes that are not in it, and `rs_check.py data` refuses to go on until it
-is locked. All commands are `python .rs/bin/<script>` from the project root.
+The protocol fixes, before any result that counts exists, what will be tested and how it will be
+judged. `rs_run.py` refuses plan codes that are not in it, and coded runs wait until it is locked.
+Nothing else waits for it: data can be prepared, probes run and paper sections drafted before
+and while it is written. All commands are `python .rs/bin/<script>` from the project root.
 
 Runs made before the protocol (probes) are fine and useful for picking the plan, but they are
 never evidence: a finding from a probe enters the paper only after it is re-run under a plan code.
@@ -29,7 +29,9 @@ Say this when probes exist, and use them to inform the plan, not to replace it.
 2. **Read.** `.rs/config.yaml`, `docs/research/options.md` and the notes it points to. Read the
    rs-valid skill (split design, metrics, map accuracy) and the rs-method packs named in `methods`
    (baselines and parameters worth sweeping). If there are no research notes, draft anyway and
-   offer rs-research in the hand-over; do not wait for it.
+   offer rs-research in the hand-over; do not wait for it. If data was already prepared
+   (`docs/data-card.md`, `data/split.json`), build the data and validation sections on it and say
+   so; if the split does not meet rs-valid, propose the change now, before the lock.
 
 3. **Draft the whole of `docs/protocol.md`** from [assets/protocol.md](assets/protocol.md) in one
    go, from the research notes, the profile, the probes so far and the method packs. Do not
@@ -77,11 +79,12 @@ Say this when probes exist, and use them to inform the plan, not to replace it.
    `track.noise` together with the protocol: changing any of them later blocks `rs_check.py`
    until the protocol is unlocked with a reason and locked again.
 
-7. **Hand over for locking.** Locking is the user's decision and only they can do it. Give them
-   the *In short* paragraph and the list of *(proposed)* choices, say what they can still change
-   (just tell you), and that typing `/rs-lock plan` fixes the plan. Never run `lock-protocol`
-   yourself; the script refuses without the user's permit. After they lock (rs-lock), the next
-   step is preparing the data.
+7. **Hand over for locking.** Locking is the user's decision and only they can confirm it. Give
+   them the *In short* paragraph, the list of *(proposed)* choices and any *(to confirm)* gaps,
+   and say they can change anything by just telling you. When nothing is left to confirm, run
+   `rs_state.py ask plan` and end with one plain question: lock it now? (a yes confirms; see
+   rs-lock). Never run `lock-protocol` before they confirm; the script refuses without their
+   permit. After the lock, carry on with rs-lock's next step.
 
 ## Can the plan detect what it is looking for?
 
@@ -106,13 +109,13 @@ and repeats on one split measure training randomness only; see rs-exp, *What rep
 
 When the user asks for a change, or results show the plan cannot answer its question, write the
 change to `docs/protocol-amendment.md`: what changes, why, and what it does to earlier results.
-Tell the user in two sentences and that `/rs-lock amend <reason>` applies it (rs-lock unlocks,
-edits and locks again). The reason is journalled as a decision. Never drop a code that already has runs; mark it closed in
+Tell the user in two sentences, run `rs_state.py ask amend "<reason>"` and ask whether to apply
+it; their yes lets rs-lock unlock, edit and lock again. The reason is journalled as a decision. Never drop a code that already has runs; mark it closed in
 the protocol text instead. Changing the primary metric or the validation design after results
 exist is a serious change: say so plainly, and note that earlier verdicts no longer compare.
 
 ## Never
 
-- lock, unlock or amend the protocol yourself (only `/rs-lock`, typed by the user);
+- lock, unlock or amend the protocol without the user's confirmation (rs-lock);
 - choose the primary metric or the split unit after looking at results;
 - edit a locked protocol directly (the guard blocks it).

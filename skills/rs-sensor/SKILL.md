@@ -1,10 +1,9 @@
 ---
 name: rs-sensor
 description: Sensor knowledge packs for remote sensing data — SAR, multispectral, hyperspectral, thermal, LiDAR, UAV, DEM, passive microwave, altimetry, atmosphere — each giving products and levels, the preprocessing chain, pitfalls, quality flags and typical metrics. Use when choosing, downloading, preprocessing or interpreting data of one of these types, loading only the packs named in sensors in .rs/config.yaml.
-user-invocable: false
 metadata:
-  version: "1.1"
-  last-reviewed: "2026-11-12"
+  version: "1.2"
+  last-reviewed: "2026-12-15"
 ---
 
 # rs-sensor: knowledge by data type
@@ -34,7 +33,7 @@ One file per pack in `references/`, all with the same sections. Read only the pa
 - **Pitfalls**: read before preprocessing, and again when a result is surprising (rs-diag check 6).
 - **Quality flags**: apply them before any statistics, compositing or resampling (rs-stack).
 - **Typical metrics**: what the community reports for this data type; the protocol's primary
-  metric is still chosen in `/rs-plan` with rs-valid.
+  metric is still chosen in rs-plan with rs-valid.
 
 ## Limits of the packs
 

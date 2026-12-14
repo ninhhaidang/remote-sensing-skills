@@ -1,10 +1,9 @@
 ---
 name: rs-method
 description: Method knowledge packs for remote sensing — deep learning, foundation models, classical ML, indices and thresholds, physical models, time series, change detection, object detection, InSAR, restoration — each giving when to use it, baselines, parameters worth sweeping, failure modes and evaluation specifics. Use when choosing a method or baseline, planning which parameters to test, or interpreting a method's results, loading only the packs named in methods in .rs/config.yaml.
-user-invocable: false
 metadata:
-  version: "1.1"
-  last-reviewed: "2026-11-12"
+  version: "1.2"
+  last-reviewed: "2026-12-15"
 ---
 
 # rs-method: knowledge by method family
@@ -29,11 +28,11 @@ One file per pack in `references/`, all with the same sections. Read only the pa
 
 | Section | Used by | For |
 |---|---|---|
-| When to use | rs-research, `/rs-plan` | choosing between candidate approaches |
-| Baselines | `/rs-plan` | the B codes: what a reviewer expects to see beaten |
-| Parameters worth sweeping | `/rs-plan`, rs-exp | the H codes, and the order to test them; each becomes a config key |
+| When to use | rs-research, rs-plan | choosing between candidate approaches |
+| Baselines | rs-plan | the B codes: what a reviewer expects to see beaten |
+| Parameters worth sweeping | rs-plan, rs-exp | the H codes, and the order to test them; each becomes a config key |
 | Failure modes | rs-exp, rs-diag | what to check when a result is surprising |
-| Evaluation specifics | `/rs-plan`, rs-valid | what the usual metric hides for this method |
+| Evaluation specifics | rs-plan, rs-valid | what the usual metric hides for this method |
 
 Every parameter named in a pack must exist as a key in `configs/` before it can be changed by a
 run (rs-exp: one run, one change). A simple baseline from another family (an index threshold, a

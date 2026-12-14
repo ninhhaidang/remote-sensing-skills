@@ -127,8 +127,21 @@ def drafted(d):
     shutil.copy(PROTOCOL, d / "docs" / "protocol.md")
 
 
+def existing_code(d):
+    (d / "train.py").write_text(
+        "import argparse, json, os\n"
+        "ap = argparse.ArgumentParser()\n"
+        "ap.add_argument('--lr', type=float, default=0.001)\n"
+        "ap.add_argument('--epochs', type=int, default=20)\n"
+        "ap.add_argument('--out', default='out')\n"
+        "a = ap.parse_args()\n"
+        "os.makedirs(a.out, exist_ok=True)\n"
+        "json.dump({'miou': 0.7}, open(os.path.join(a.out, 'metrics.json'), 'w'))\n")
+
+
 STATES = {
     "empty": lambda d: None,
+    "existing code": existing_code,
     "set-up": set_up,
     "set-up + docs/protocol.md drafted, profile complete": drafted,
     "planned": planned,

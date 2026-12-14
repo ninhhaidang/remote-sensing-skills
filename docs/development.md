@@ -27,12 +27,18 @@ Scripts that run inside a project live in the `scripts/` folder of the skill tha
 python -m unittest discover -s tests
 ```
 
-The 38 tests cover the scripts and hooks on a temporary project, a structural contract for every skill (`tests/test_contract.py`), and the examples in the documentation. GitHub Actions runs them on Python 3.9 and 3.13 on every push to `main` and every pull request.
+The 46 tests cover the scripts and hooks on a temporary project, a structural contract for every skill (`tests/test_contract.py`), and the examples in the documentation. GitHub Actions runs them on Python 3.9 and 3.13 on every push to `main` and every pull request.
 
 ## Changing a skill
 
 - Bump the skill's `metadata.version` when its instructions change, and update `last-reviewed`.
 - Add an entry to `CHANGELOG.md`.
-- Keep the version equal in `plugin.json`, `marketplace.json`, `CITATION.cff` and the status line of `README.md`; a test fails if they differ.
+- Keep the version equal in `plugin.json`, `marketplace.json`, `CITATION.cff`, `VERSION` in `skills/rs-setup/scripts/rslib.py` and the status line of `README.md`; a test fails if they differ.
+- The skills must work in any agent that reads Agent Skills, not only Claude Code:
+  - frontmatter uses only the standard's fields (`name`, `description`, `license`, `compatibility`, `allowed-tools`, `metadata`); `tests/test_contract.py` checks it;
+  - name another skill by its name (rs-plan), never by a slash command; only the user types `/rs-lock`;
+  - a hook is an extra layer: everything it does must also work without it, through a script the agent runs (the hookless paths are listed in [skills/rs-ask/references/operating.md](../skills/rs-ask/references/operating.md), *With and without hooks*);
+  - scripts find each other through the skills folder (`rs_init.py` copies them from sibling skill folders), never through the plugin root, except the Claude Code-only `--project-hooks`.
+- A new refusal message in a script gets a row in `operating.md`, *When a script refuses*.
 - `SKILL.md` files are written in English.
 - Behavioural cases for the agent are in [evals/](../evals/README.md); `python evals/run_evals.py` runs them with a real agent.

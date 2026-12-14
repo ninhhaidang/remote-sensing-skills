@@ -1,10 +1,9 @@
 ---
 name: rs-stack
 description: Knowledge on putting remote sensing data on one grid — co-registration and how to check it, the common grid, resampling choices per data type, multi-sensor and multi-temporal stacking, compositing and gap handling. Use when combining images from different dates or sensors, reprojecting or resampling rasters, or building stacks and composites.
-user-invocable: false
 metadata:
-  version: "1.1"
-  last-reviewed: "2026-11-12"
+  version: "1.2"
+  last-reviewed: "2026-12-15"
 ---
 
 # rs-stack: one grid, checked registration

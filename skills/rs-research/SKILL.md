@@ -1,16 +1,15 @@
 ---
 name: rs-research
 description: Turn a remote sensing research idea into options — clarify the idea, search literature, datasets and methods, and write cited notes plus 2–3 candidate approaches to docs/research/. Use when the user has an idea and needs related work, data sources or candidate methods, before or after the project is set up.
-argument-hint: "[idea or topic]"
 compatibility: Web search and fetch tools for the literature search; rs_cite.py needs Python 3.8+ and network access to api.crossref.org.
 metadata:
-  version: "1.2"
-  last-reviewed: "2026-11-16"
+  version: "1.3"
+  last-reviewed: "2026-12-15"
 ---
 
 # rs-research: from idea to options
 
-Produces `docs/research/` notes that `/rs-setup` and `/rs-plan` read. Works in any folder: `.rs/`
+Produces `docs/research/` notes that rs-setup and rs-plan read. Works in any folder: `.rs/`
 does not need to exist yet. Create `docs/research/` if it is missing.
 
 The one hard rule: **cite only what you opened and read in this session.** A source you remember but
@@ -57,7 +56,7 @@ did not open is listed as a lead, not a citation.
 6. **Write `docs/research/options.md`**: 2–3 candidate approaches, each with data, method,
    validation idea (how calibration and validation stay independent — see rs-valid), main risks,
    rough cost (data volume, compute hours, labelling effort) and what would make it fail. End with
-   a recommendation and a suggested project profile for `/rs-setup`:
+   a recommendation and a suggested project profile for rs-setup:
 
    ```yaml
    sensors: [sar, multispectral]
@@ -80,7 +79,7 @@ did not open is listed as a lead, not a citation.
   provider's page, or write "not checked".
 - A paper's reported accuracy is its own number under its own validation design. Say what the
   design was; random-pixel splits inflate numbers (rs-valid).
-- Stop and ask before downloading data. Acquisition belongs to `/rs-data`.
+- Stop and ask before downloading data. Acquisition belongs to rs-data.
 - Leads that were not opened go in a "Not read" list at the end of the note, without claims.
 - A number or finding is attributed to a source only if you read it there (the full text, or the
   abstract itself on the publisher's or index page). A search snippet, a summary or metadata is

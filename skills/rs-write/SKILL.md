@@ -1,23 +1,31 @@
 ---
 name: rs-write
-description: Write the paper from recorded results — a claims list where every claim is tied to run ids, verdicts, the test result or map accuracy, then tables, figures and text. Use only when the user asks to write the paper, a results section or the claims list.
-argument-hint: "[claims | section name]"
+description: Write the paper — sections that need no results (introduction, study area, data, methods) at any time, and from recorded results a claims list where every claim is tied to run ids, verdicts, the test result or map accuracy, then results tables, figures and text. Use when the user asks to write or draft the paper, a section of it or the claims list.
 metadata:
-  version: "1.1"
-  last-reviewed: "2026-11-16"
+  version: "1.3"
+  last-reviewed: "2026-12-15"
 ---
 
 # rs-write: claims first, then text
 
 Nothing enters the paper that the records do not support. The claims list is built first and the
-text is written from it. All commands are `python .rs/bin/<script>` from the project root.
+results are written from it. All commands are `python .rs/bin/<script>` from the project root.
 
-## Before anything
+## Drafting early
 
-1. `rs_check.py write` must print `READY`. If it is blocked, stop and name the missing step. A
-   warning that the test set is not opened means every number is still a validation number: tell
-   the user which run you propose as final and why, and that `/rs-lock test` opens the test set
-   for it (once). Meanwhile write with validation numbers, labelled as such.
+Introduction, study area, data and methods do not depend on results: draft them whenever the
+user asks, from `docs/research/`, `docs/protocol.md` (or its draft), `docs/data-card.md` and the
+configs, in `paper/`. Mark anything not settled yet as *(to confirm: …)* and anything taken from
+a plan that is not locked as *(draft plan)*. Put no result numbers in them; the steps below
+bring those in.
+
+## Before results
+
+1. `rs_check.py write` must print `READY` before claims and results. If it is blocked, name the
+   missing step in plain words and offer the early sections meanwhile. A warning that the test
+   set is not opened means every number is still a validation number: tell the user which run
+   you propose as final and why, and ask whether to open the test set for it (rs-lock:
+   `rs_state.py ask test NNN`, once). Meanwhile write with validation numbers, labelled as such.
 2. `rs_ledger.py report`, so `experiments/REPORT.md` is current.
 3. Read `docs/protocol.md`, `experiments/REPORT.md`, `journal/INDEX.md`, and `docs/accuracy.md`
    when it exists. Read rs-valid for how to report accuracy, and rs-map when a product is described.
@@ -87,6 +95,6 @@ text is written from it. All commands are `python .rs/bin/<script>` from the pro
 
 ## Never
 
-- open the test set (only `/rs-lock test`, typed by the user), re-evaluate on it, or pick the final run after seeing test numbers;
+- open the test set without the user's confirmation (rs-lock), re-evaluate on it, or pick the final run after seeing test numbers;
 - drop a protocol code from the paper because its result was negative;
 - compute, average or round numbers yourself.
