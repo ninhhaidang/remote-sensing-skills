@@ -5,8 +5,8 @@ project. [Tiếng Việt](guide.vi.md)
 
 ## 1. What you need
 
-- An AI coding agent that reads **Agent Skills** (`SKILL.md` folders): Claude Code, Codex, Cursor,
-  Gemini CLI, GitHub Copilot, OpenCode, Windsurf, Amp, Goose, Cline and many others.
+- An AI coding agent that reads **Agent Skills** (`SKILL.md` folders): Claude Code, Codex, Antigravity,
+  Cursor, Gemini CLI, GitHub Copilot, OpenCode, Hermes Agent, OpenClaw, OpenBot and many others.
 - Python 3.8 or newer. The scripts use only the standard library (PyYAML and matplotlib are used
   when installed).
 - For `npx skills`: Node.js.

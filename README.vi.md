@@ -105,7 +105,7 @@ Noise floor for miou: 0.0012 (2 × std of a difference between two runs, from 3 
 
 ## Trạng thái (v0.8.0)
 
-Script và hook có 46 bài test tự động; CI chạy trên Python 3.9 và 3.13. **Chưa skill nào được dùng với agent trên một dự án thật**, một số hành vi của Claude Code chưa được xác nhận, và chưa thử với agent nào ngoài Claude Code. Nội dung các gói kiến thức phần lớn là kiến thức chung; mỗi gói ghi rõ điều đã được đối chiếu với nguồn ở mục *Review status*. Đọc [docs/limits.md](docs/limits.md) trước khi dựa vào bộ skill cho một bài báo.
+Script và hook có 46 bài test tự động; CI chạy trên Python 3.9 và 3.13. Bộ skill đã được dùng trên nhiều dự án viễn thám thật, với Claude Code và các agent khác (Antigravity, Codex, Hermes Agent, OpenClaw, OpenBot…). Một số hành vi của Claude Code chưa được xác nhận. Nội dung các gói kiến thức phần lớn là kiến thức chung; mỗi gói ghi rõ điều đã được đối chiếu với nguồn ở mục *Review status*. Đọc [docs/limits.md](docs/limits.md) trước khi dựa vào bộ skill cho một bài báo.
 
 ## Trích dẫn và giấy phép
 

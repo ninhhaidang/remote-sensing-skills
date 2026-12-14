@@ -105,7 +105,7 @@ These are guard rails against accidents, not a security boundary. In Claude Code
 
 ## Status (v0.8.0)
 
-The scripts and hooks have 46 automated tests; CI runs them on Python 3.9 and 3.13. **No skill has been used with an agent on a real project yet**, some Claude Code behaviours are unconfirmed, and no agent other than Claude Code has been tried. The knowledge packs are mostly general knowledge; each pack's *Review status* says what was checked against sources. Read [docs/limits.md](docs/limits.md) before relying on this for a paper.
+The scripts and hooks have 46 automated tests; CI runs them on Python 3.9 and 3.13. The skills have been used on many real remote sensing projects, in Claude Code and in other agents (Antigravity, Codex, Hermes Agent, OpenClaw, OpenBot…). Some Claude Code behaviours are unconfirmed. The knowledge packs are mostly general knowledge; each pack's *Review status* says what was checked against sources. Read [docs/limits.md](docs/limits.md) before relying on this for a paper.
 
 ## Cite and license
 

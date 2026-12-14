@@ -6,7 +6,7 @@ cách vận hành dự án. [English](guide.md)
 ## 1. Cần gì
 
 - Một AI agent lập trình đọc được **Agent Skills** (các thư mục có `SKILL.md`): Claude Code, Codex,
-  Cursor, Gemini CLI, GitHub Copilot, OpenCode, Windsurf, Amp, Goose, Cline và nhiều agent khác.
+  Antigravity, Cursor, Gemini CLI, GitHub Copilot, OpenCode, Hermes Agent, OpenClaw, OpenBot và nhiều agent khác.
 - Python 3.8 trở lên. Script chỉ dùng thư viện chuẩn (có PyYAML, matplotlib thì dùng thêm).
 - Muốn dùng `npx skills` thì cần Node.js.
 

@@ -13,9 +13,8 @@
 
 ## What has not been verified
 
-- **No use on a real project.** The scripts pass automated tests, but no skill has been run end to end with an agent on a real remote sensing project.
 - **Behaviour in Claude Code.** Checked on Claude Code 2.1.325 (headless `claude -p`, 2026-11-16): the session-start hook puts the project status into context; typing `/rs-lock plan` reaches the UserPromptSubmit hook, which records the permit, and the agent then locks the protocol and the permit is used up; asking to lock in plain words, without `/rs-lock`, was refused at the time. Since then a plain yes to the agent's request (`rs_state.py ask`) also grants the permit; that path is covered by automated tests but not yet checked in a real session. If a future version stops passing the typed text to the hook, grant the permit with `python .rs/bin/rs_state.py permit <plan|amend|test>` in your own terminal. Not confirmed: that the agent routes plain requests to the right skill reliably (rs-ask, *Routing*), that `.rs/bin` is refreshed after a plugin upgrade in a real session, and that workflow skills load the knowledge skills reliably.
-- **Other agents.** The skills use only the Agent Skills standard's frontmatter fields, so other agents can load them, and the scripts need only Python. **None has been tried in another agent** (Codex, Cursor, Gemini CLI, Copilot…), or installed with `npx skills add`. Without Claude Code's hooks the protection is weaker, at three points:
+- **Other agents.** The skills use only the Agent Skills standard's frontmatter fields and the scripts need only Python; they have been used in Antigravity, Codex, Hermes Agent, OpenClaw, OpenBot and others. Without Claude Code's hooks the protection is weaker, at three points:
   - *Your yes.* The agent records it with `rs_state.py permit --quote`. The script checks that the quote is a plain yes to a pending request (or the typed `/rs-lock` words) and journals it, but it cannot check that you wrote it: an agent that ignores its instructions could quote words you never said.
   - *Protected files.* Nothing blocks a direct edit. `rs_check.py` detects an edited locked protocol or `track.*`, an edited `metrics.json` of a finished run, and test-set leaks; it does not detect edits to the journal, the ledger, `run.json` or `data/raw/`.
   - *Session start.* The status appears only when the agent runs `rs_status.py --brief`, as the project's `AGENTS.md` tells it to; a stale `.rs/bin` is refreshed when the agent runs the command the status prints.
@@ -32,4 +31,4 @@
 
 ## Next
 
-Run the whole workflow on a real project, fix what it shows, and check the packs against primary sources.
+Check the packs against primary sources.
