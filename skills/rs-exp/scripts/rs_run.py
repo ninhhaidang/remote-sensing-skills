@@ -8,10 +8,13 @@ Usage:
   rs_run.py new --slug NAME --parent NNN --kind repeat --code B1 --why "noise estimate"
   rs_run.py new --slug NAME [--kind probe] [--parent NNN | --from FILE] [--change ...] --why TEXT
             (without --code and --kind, a run is a probe)
-  rs_run.py sweep --slug NAME --parent NNN --param key --values a,b,c --code H1 [--why TEXT]
-  rs_run.py exec NNN -- python scripts/run.py --run-dir {run_dir}
+  rs_run.py new --slug NAME --kind process [--parent NNN | --from FILE] [--change ...] [--why TEXT]
+  --change +key=value adds a key the parent config does not have yet
+  rs_run.py sweep --slug NAME --parent NNN --param key --values a,b,c [--code H1] [--why TEXT]
+            (without --code, every value is a probe)
+  rs_run.py exec NNN [--metrics FILE] -- python scripts/run.py --run-dir {run_dir}
   rs_run.py start NNN [--command TEXT]       (when the run is launched some other way)
-  rs_run.py finish NNN --status done|failed|aborted [--note TEXT]
+  rs_run.py finish NNN --status done|failed|aborted [--metrics FILE] [--note TEXT]
   rs_run.py list | show NNN | diff NNN MMM
 
 Kinds:
@@ -21,14 +24,20 @@ Kinds:
   bundle    several changes at once; --why required
   repeat    same config as the parent (new seed); used to estimate noise
   probe     exploratory; --why required; excluded from comparisons and best-run tables
+  process   produces data or products (preprocessing, InSAR, map export); done without
+            metrics.json; needs no plan; excluded from comparisons
 
-Placeholders in exec commands: {run_dir} {config} {id}. The command also gets
-RS_RUN_DIR, RS_RUN_ID and RS_CONFIG in its environment.
+Placeholders in exec commands: {run_dir} {config} {id}, and {key.path} for any value in
+the run's config.yaml (e.g. --lr {train.lr}), so a script with its own command-line options
+runs unchanged. The command also gets RS_RUN_DIR, RS_RUN_ID and RS_CONFIG in its environment.
+--metrics FILE copies a metrics file the command wrote elsewhere into the run folder.
 """
 import argparse
 import difflib
+import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -66,7 +75,17 @@ def apply_changes(text, changes):
         new = rslib.parse_scalar(raw)
         if isinstance(new, float) and new == new and abs(new) != float("inf"):
             raw = rslib.yaml_float(new)  # '3e-4' would reach a PyYAML reader as a string
-        text, old = rslib.set_yaml_value(text, k, raw)
+        if k.startswith("+"):  # explicit, so a typo in an existing key is still refused
+            k, old = k[1:], None
+            text = rslib.add_yaml_key(text, k, raw)
+            out.append({"param": k, "old": old, "new": new, "added": True})
+            continue
+        try:
+            text, old = rslib.set_yaml_value(text, k, raw)
+        except rslib.RSError as e:
+            if "not found" in str(e):
+                raise rslib.RSError("%s. If it is a new setting, add it with --change +%s=%s" % (e, k, raw))
+            raise
         if old == new:
             raise rslib.RSError("--change %s=%s does not change anything (already %s)" % (k, raw, rslib.fmt(old)))
         out.append({"param": k, "old": old, "new": new})
@@ -74,21 +93,23 @@ def apply_changes(text, changes):
 
 
 def check_ready(root, kind):
+    if kind == "process":
+        return  # producing data or products needs no plan
     F = rs_check.run_checks(root, "exp")
     if not F.blocked and rslib.load_state(root).get("stage") in ("research", "setup", "plan", "data"):
         rslib.update_state(root, stage="exp")
         print("stage → exp")
     if F.blocked:
         msgs = ["%s → %s" % (m, f) for l, m, f in F.items if l == "missing"]
-        if kind == "probe":
-            print("warning: project not ready for experiments; creating a probe anyway:\n  " +
-                  "\n  ".join(msgs))
+        if kind == "probe":  # a probe needs none of it; rs_check.py exp lists what coded runs wait for
+            print("note: %d item(s) still missing for coded runs (rs_check.py exp); a probe needs none"
+                  % len(msgs))
         else:
             raise rslib.RSError("not ready for experiments (rs_check exp):\n  " + "\n  ".join(msgs))
 
 
 def validate_code(root, kind, code):
-    if kind == "probe" and not code:
+    if kind in rslib.FREE_KINDS and not code:
         return
     if not code:
         raise rslib.RSError("--code is required (a plan code from docs/protocol.md such as H1, B1, A1)")
@@ -123,10 +144,10 @@ def create_run(root, slug, kind, parent, src_file, changes_raw, code, why, seeds
             raise rslib.RSError("a baseline run has no parent")
         if not src_file:
             raise rslib.RSError("a baseline run needs --from <config file>")
-    elif kind != "probe" and not parent_dir:
+    elif kind not in rslib.FREE_KINDS and not parent_dir:
         raise rslib.RSError("a %s run needs --parent" % kind)
-    if kind == "probe" and not parent_dir and not src_file:
-        raise rslib.RSError("a probe needs --parent or --from")
+    if kind in rslib.FREE_KINDS and not parent_dir and not src_file:
+        raise rslib.RSError("a %s run needs --parent or --from" % kind)
     n = len(changes_raw)
     if kind in ("single", "sweep") and n != 1:
         raise rslib.RSError("a %s run changes exactly one parameter (got %d). Use --kind bundle "
@@ -142,7 +163,7 @@ def create_run(root, slug, kind, parent, src_file, changes_raw, code, why, seeds
         if not src.exists():
             raise rslib.RSError("parent %s has no config.yaml" % parent_dir.name)
         prec = rslib.load_run(root, parent_dir)
-        if prec["status"] != "done" and kind != "probe":
+        if prec["status"] != "done" and kind not in rslib.FREE_KINDS:
             print("warning: parent %s is '%s', not done; comparisons will be empty until it is" % (
                 parent_dir.name, prec["status"]))
     else:
@@ -202,7 +223,8 @@ def cmd_new(root, a):
 
 
 def cmd_sweep(root, a):
-    check_ready(root, "sweep")
+    kind = "sweep" if a.code else "probe"
+    check_ready(root, kind)
     values = [v.strip() for v in a.values.split(",") if v.strip()]
     if len(values) < 2:
         raise rslib.RSError("a sweep needs at least two values")
@@ -223,8 +245,9 @@ def cmd_sweep(root, a):
     made = []
     for v in values:
         safe = re.sub(r"[^a-z0-9._-]", "-", v.lower())
-        d = create_run(root, ("%s-%s" % (a.slug, safe))[:49].rstrip("-"), "sweep", a.parent, None,
-                       [(a.param, v)], a.code, a.why, seeds, sweep=sweep_id, quiet=True)
+        d = create_run(root, ("%s-%s" % (a.slug, safe))[:49].rstrip("-"), kind, a.parent, None,
+                       [(a.param, v)], a.code, a.why or "sweep over %s" % a.param, seeds,
+                       sweep=sweep_id, quiet=True)
         made.append(d.name)
     rs_ledger.build(root, quiet=True)
     print("sweep %s over %s: %s" % (sweep_id, a.param, ", ".join(made)))
@@ -259,11 +282,26 @@ def do_start(root, d, info, command):
     rslib.write_json(d / "run.json", info)
 
 
+def import_metrics(d, src):
+    """Copy a metrics file the run's command wrote elsewhere into the run folder."""
+    src = Path(src)
+    if not src.is_file():
+        raise rslib.RSError("metrics file %s not found" % src)
+    try:
+        if not isinstance(json.loads(src.read_text(encoding="utf-8")), dict):
+            raise ValueError("not a JSON object")
+    except ValueError as e:
+        raise rslib.RSError("%s is not a JSON metrics object (%s)" % (src, e))
+    shutil.copyfile(src, d / "metrics.json")
+
+
 def do_finish(root, d, info, status, note):
     if info["status"] not in ("planned", "running"):
         raise rslib.RSError("%s is already '%s'" % (d.name, info["status"]))
-    if status == "done":
-        m = d / "metrics.json"
+    m = d / "metrics.json"
+    if status == "done" and info.get("kind") == "process" and not m.exists():
+        pass  # a processing run's output is data or a product, not metrics
+    elif status == "done":
         if not m.exists():
             raise rslib.RSError("%s/metrics.json is missing; a run is done only when its evaluate "
                                 "step wrote metrics. Use --status failed otherwise" % d.name)
@@ -314,6 +352,8 @@ def cmd_start(root, a):
 
 def cmd_finish(root, a):
     d, info = load_info(root, a.run)
+    if a.metrics:
+        import_metrics(d, Path(root) / a.metrics)
     do_finish(root, d, info, a.status, a.note)
     return 0
 
@@ -321,13 +361,16 @@ def cmd_finish(root, a):
 def cmd_exec(root, a):
     d, info = load_info(root, a.run)
     cmd = list(a.command)
+    if cmd and cmd[0].startswith("--metrics"):  # REMAINDER also takes options given after the run id
+        a.metrics, cmd = (cmd[0][10:], cmd[1:]) if "=" in cmd[0] else (cmd[1], cmd[2:])
     if cmd and cmd[0] == "--":
         cmd = cmd[1:]
     if not cmd:
         raise rslib.RSError("give the command after --, e.g. exec 7 -- python scripts/run.py --run-dir {run_dir}")
     rel = str(d.relative_to(root))
     subs = {"{run_dir}": rel, "{config}": rel + "/config.yaml", "{id}": info["id"]}
-    cmd = [_sub(c, subs) for c in cmd]
+    cfg = rslib.load_yaml(d / "config.yaml") if (d / "config.yaml").exists() else {}
+    cmd = [_sub(c, subs, cfg if isinstance(cfg, dict) else {}) for c in cmd]
     do_start(root, d, info, " ".join(cmd))
     env = dict(os.environ, RS_RUN_DIR=rel, RS_RUN_ID=info["id"], RS_CONFIG=rel + "/config.yaml")
     print("running %s: %s" % (d.name, " ".join(cmd)), flush=True)
@@ -340,10 +383,15 @@ def cmd_exec(root, a):
                 sys.stdout.write(line)
                 log.write(line)
             rc = p.wait()
-        if rc == 0 and (d / "metrics.json").exists():
+        if rc == 0 and a.metrics:
+            try:
+                import_metrics(d, Path(root) / a.metrics)
+            except rslib.RSError as e:
+                note = str(e)
+        if rc == 0 and ((d / "metrics.json").exists() or info.get("kind") == "process"):
             status = "done"
         elif rc == 0:
-            note = "command exited 0 but wrote no metrics.json"
+            note = note or "command exited 0 but wrote no metrics.json"
         else:
             note = "command exited with code %d (see log.txt)" % rc
     except KeyboardInterrupt:
@@ -359,10 +407,16 @@ def cmd_exec(root, a):
     return 0 if status == "done" else 1
 
 
-def _sub(s, subs):
+def _sub(s, subs, cfg):
     for k, v in subs.items():
         s = s.replace(k, v)
-    return s
+
+    def value(m):  # {train.lr} -> the run's value; anything that is not a config key stays as it is
+        v = rslib.get_dotted(cfg, m.group(1), KeyError)
+        if v is KeyError:
+            return m.group(0)
+        return v if isinstance(v, str) else json.dumps(v)
+    return re.sub(r"\{([A-Za-z_][\w-]*(?:\.[\w-]+)*)\}", value, s)
 
 
 def cmd_list(root, a):
@@ -423,11 +477,12 @@ def main():
     s.add_argument("--parent", required=True)
     s.add_argument("--param", required=True)
     s.add_argument("--values", required=True)
-    s.add_argument("--code", required=True)
+    s.add_argument("--code")
     s.add_argument("--why")
     s.add_argument("--seeds")
     s = sub.add_parser("exec")
     s.add_argument("run")
+    s.add_argument("--metrics", help="metrics file the command writes outside the run folder")
     s.add_argument("command", nargs=argparse.REMAINDER)
     s = sub.add_parser("start")
     s.add_argument("run")
@@ -435,6 +490,7 @@ def main():
     s = sub.add_parser("finish")
     s.add_argument("run")
     s.add_argument("--status", required=True, choices=["done", "failed", "aborted"])
+    s.add_argument("--metrics", help="copy this metrics file into the run folder first")
     s.add_argument("--note")
     sub.add_parser("list")
     s = sub.add_parser("show")

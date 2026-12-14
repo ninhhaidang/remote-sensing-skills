@@ -8,7 +8,8 @@ Steps (each includes the checks of the steps before it):
   setup   .rs/config.yaml and .rs/state.yaml are valid (name, sensors, task set)
   plan    + research notes (warning only)
   data    + the rest of the profile is set; docs/protocol.md exists, is locked
-            and unchanged, has plan codes; track.primary_metric is set
+            and unchanged, has plan codes; track.primary_metric is set.
+            (This is what coded runs need; rs-data itself may start before it.)
   exp     + data/manifest.json, docs/data-card.md, data/split.json when
             has_learning, official split when data_mode is public-benchmark
   test    + test set not opened yet; --run names a finished run
@@ -72,12 +73,12 @@ def check_setup(root, F):
     later = rslib.unset_keys(cfg, rslib.PLAN_CONFIG_KEYS)
     if later:
         F.warn("config: not set yet: %s" % ", ".join(later), "settle them in /rs-plan")
-    for k, allowed in rslib.ENUMS.items():
+    for k, allowed in rslib.ENUMS.items():  # other values are allowed; the skills just do not branch on them
         v = cfg.get(k)
-        if v not in (None, "") and v not in allowed:
-            F.missing("config: %s=%r is not one of %s" % (k, v, ", ".join(allowed)),
-                      "edit .rs/config.yaml")
-            bad = True
+        other = [x for x in (v if isinstance(v, list) else [v]) if x not in (None, "") and x not in allowed]
+        if other:
+            F.warn("config: %s %s is not one the skills branch on (%s)" % (
+                k, ", ".join(map(str, other)), ", ".join(allowed)), "fine if intended")
     for k, known in (("sensors", rslib.KNOWN_SENSORS), ("methods", rslib.KNOWN_METHODS)):
         v = cfg.get(k)
         if v is not None and not isinstance(v, list):
@@ -113,9 +114,10 @@ def check_data(root, cfg, state, F):
         return
     locked, ok, msg = rslib.protocol_status(root, state)
     if not locked:
-        F.missing("protocol is not locked", "finish /rs-plan, then rs_state.py lock-protocol")
+        F.missing("protocol is not locked", "finish the plan, then ask the user to confirm the lock "
+                  "(rs_state.py ask plan)")
     elif not ok:
-        F.missing(msg, "ask the user why, then rs_state.py unlock-protocol --reason \"...\" and lock-protocol")
+        F.missing(msg, "ask the user to confirm an amendment (rs_state.py ask amend \"<reason>\")")
     else:
         F.ok("protocol %s" % msg)
     codes = rslib.protocol_codes(root)
@@ -156,7 +158,7 @@ def check_exp(root, cfg, state, F):
         F.missing("docs/data-card.md does not exist", "run /rs-data")
     if cfg.get("has_learning"):
         split = _json_file(root, "data/split.json", F, "run /rs-data (split calibration/validation/test)")
-        if split is not None and cfg.get("data_mode") == "public-benchmark":
+        if split is not None and rslib.profile_is(cfg, "data_mode", "public-benchmark"):
             if not (isinstance(split, dict) and split.get("official") is True):
                 F.missing("data_mode is public-benchmark but data/split.json is not marked "
                           "\"official\": true", "use the benchmark's official split")
@@ -197,8 +199,8 @@ def check_write(root, cfg, state, F):
             F.missing("experiments/%s does not exist" % rel, "python .rs/bin/rs_ledger.py report")
     if cfg.get("has_learning") and not state.get("test_opened"):
         F.warn("test set not opened yet; final numbers in the paper need it",
-               "ask the user, then rs_state.py open-test --run NNN --approved-by NAME")
-    if cfg.get("goal") in ("application", "data-product"):
+               "propose the final run, then ask the user (rs_state.py ask test NNN)")
+    if rslib.profile_is(cfg, "goal", "application", "data-product"):
         prod = Path(root) / "products"
         files = [p for p in prod.rglob("*") if p.is_file() and p.name != ".gitkeep"] if prod.exists() else []
         if files:
@@ -221,7 +223,7 @@ def check_integrity(root, cfg, state, F):
         uses_test = bool(r["test"]) or r["split"] == "test"
         if uses_test and (not state.get("test_opened") or rslib.run_num(test_run) != r["num"]):
             leaks.append(r["id"])
-        if r["status"] == "done" and not r["val"]:
+        if r["status"] == "done" and not r["val"] and r["run"].get("kind") != "process":
             F.warn("run %s is marked done but has no metrics.json" % r["id"])
     if leaks:
         F.missing("test-set metrics found outside the approved test run: %s" % ", ".join(leaks),

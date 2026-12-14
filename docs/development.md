@@ -27,7 +27,7 @@ Scripts that run inside a project live in the `scripts/` folder of the skill tha
 python -m unittest discover -s tests
 ```
 
-The 38 tests cover the scripts and hooks on a temporary project, a structural contract for every skill (`tests/test_contract.py`), and the examples in the documentation. GitHub Actions runs them on Python 3.9 and 3.13 on every push to `main` and every pull request.
+The 43 tests cover the scripts and hooks on a temporary project, a structural contract for every skill (`tests/test_contract.py`), and the examples in the documentation. GitHub Actions runs them on Python 3.9 and 3.13 on every push to `main` and every pull request.
 
 ## Changing a skill
 

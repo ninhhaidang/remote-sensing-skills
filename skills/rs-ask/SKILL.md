@@ -4,8 +4,8 @@ description: Answer questions about an rs project without changing anything — 
 argument-hint: "[question]"
 compatibility: Needs a project created by /rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
 metadata:
-  version: "1.1"
-  last-reviewed: "2026-11-16"
+  version: "1.2"
+  last-reviewed: "2026-12-14"
 ---
 
 # rs-ask: read-only answers with sources
@@ -33,19 +33,20 @@ do not ask them to type a command.
 | "I have an idea…", "what has been done on…", "which data/method?" | rs-research |
 | "start a project", "set this up" (no `.rs/` yet) | rs-setup |
 | "plan the study", "I want results for the paper", "change the hypothesis/metric" | rs-plan |
-| "download / preprocess / stack / split the data" | rs-data |
+| "download / preprocess / stack / split the data" (plan locked or not) | rs-data |
 | "try…", "run…", "what if…", "tune…", "baseline" | rs-exp (no plan yet → a probe) |
 | "this result looks wrong", "why did it fail" | rs-diag |
 | "note that…", "we decided…", "summarise" | rs-log |
 | "make the map", "export the product" | rs-map |
-| "write the paper / results / claims" | rs-write |
+| "write the paper / results / claims", "draft the intro / study area / methods" (any time) | rs-write |
 | where are we, what's best, why, what next | this skill |
-| "lock it", "it's final", "open the test set" | tell them to type `/rs-lock plan`, `/rs-lock amend <reason>` or `/rs-lock test`; you cannot do these |
+| "lock it", "it's final", "apply the amendment", "open the test set" | rs-lock: check, run `rs_state.py ask …`, and ask them to confirm with a yes |
 
 Act without asking for everything else, and chain the steps: after a run, report and propose or
 start the next cheap one; after the data, run the baseline; after the baseline, the repeats.
-Stop only for the user's decisions (`/rs-lock`), and for runs, downloads or map production above
-the cost limits in the skills.
+Steps need not come in order: when the user wants data or a draft before the plan, do it. Stop
+only for the user's decisions (rs-lock: they confirm with a yes), and for runs, downloads or map
+production above the cost limits in the skills.
 
 ## Where to look
 

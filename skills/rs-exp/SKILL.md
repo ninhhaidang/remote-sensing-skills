@@ -4,8 +4,8 @@ description: Run one experiment or processing run in an rs project — pick the 
 argument-hint: "[what to try, e.g. 'lr 3e-4 on top of 012' or 'baseline B1']"
 compatibility: Needs a project created by /rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
 metadata:
-  version: "1.2"
-  last-reviewed: "2026-11-16"
+  version: "1.3"
+  last-reviewed: "2026-12-14"
 ---
 
 # rs-exp: one run, one change
@@ -39,8 +39,8 @@ Fill these in before creating anything; tell the user in one or two lines.
 |---|---|
 | **code** | the plan code in `docs/protocol.md` this run serves (B1, H2, A1). No code fits, or no protocol yet → leave `--code` out and the run is a `probe`; say so in one line. If the probe is promising, propose amending the protocol so it can be re-run as evidence. |
 | **parent** | the run whose config you start from: usually the current best run of the same line, or the baseline. Never a failed run. |
-| **change** | exactly one dotted config key and its new value, e.g. `train.lr=3e-4`. |
-| **kind** | see [references/run-kinds.md](references/run-kinds.md): `baseline`, `single` (default), `sweep`, `bundle`, `repeat`, `probe`. |
+| **change** | exactly one dotted config key and its new value, e.g. `train.lr=3e-4`. A setting the parent config does not have yet: `+train.warmup=5`. |
+| **kind** | see [references/run-kinds.md](references/run-kinds.md): `baseline`, `single` (default), `sweep`, `bundle`, `repeat`, `probe`, and `process` for a run that makes data or a product rather than metrics (preprocessing, InSAR processing, map export; no plan needed). |
 | **why** | one sentence: what you expect and why. Required for bundle, repeat and probe; always useful. |
 | **cost** | expected wall time. If it exceeds `compute.ask_above_hours` in `.rs/config.yaml`, or you cannot estimate it, ask the user first. |
 
@@ -73,12 +73,12 @@ change under test is the only difference.
 ```
 rs_run.py new --slug lr-3e-4 --parent 012 --change train.lr=3e-4 --code H1 --why "lower lr should stabilise SAR branch"
 rs_run.py new --slug base --kind baseline --from configs/exp/base.yaml --code B1
-rs_run.py sweep --slug lr --parent 012 --param train.lr --values 1e-4,3e-4,1e-3 --code H1
+rs_run.py sweep --slug lr --parent 012 --param train.lr --values 1e-4,3e-4,1e-3 --code H1   # no --code → one probe per value
 rs_run.py new --slug rep1 --parent 000 --kind repeat --code B1 --why "noise estimate"
 rs_run.py new --slug try-sar --parent 000 --change data.use_sar=true --why "quick look at SAR"   # no code → probe
 ```
 
-The script refuses: changes to keys that do not exist, changes that change nothing, more than one
+The script refuses: changes to keys that do not exist (unless written `+key=value`), changes that change nothing, more than one
 change outside `bundle`, unknown plan codes, a duplicate of an existing run, and any run when
 `rs_check exp` fails. A sweep is checked as a whole first, so leave the parent's current value out
 of `--values`. Numbers are written in a form every YAML reader loads as a number (`3e-4` becomes
@@ -93,13 +93,16 @@ rs_run.py exec NNN -- python scripts/run.py --run-dir {run_dir}
 ```
 
 `exec` marks the run running, streams output to `log.txt`, and closes it as `done` when the command
-exits 0 and `metrics.json` exists, otherwise `failed` with a note. `{run_dir}`, `{config}`, `{id}`
-are substituted; `RS_RUN_DIR`, `RS_RUN_ID`, `RS_CONFIG` are in the environment. The command must
-follow the [run contract](references/run-contract.md).
+exits 0 and `metrics.json` exists (a `process` run needs none), otherwise `failed` with a note.
+`{run_dir}`, `{config}`, `{id}` are substituted, and so is `{key.path}` for any value in the run's
+`config.yaml`, so a script with its own options runs unchanged:
+`rs_run.py exec 7 --metrics outputs/metrics.json -- python train.py --lr {train.lr} --out {run_dir}`.
+`--metrics` copies a metrics file written outside the run folder. `RS_RUN_DIR`, `RS_RUN_ID`,
+`RS_CONFIG` are in the environment. See the [run contract](references/run-contract.md).
 
 Long runs: start `exec` in the background and check `log.txt`. Runs launched elsewhere (cluster,
-cloud notebook): `rs_run.py start NNN --command "..."`, copy `metrics.json` into the run folder
-when it finishes, then `rs_run.py finish NNN --status done` (or `failed --note "..."`).
+cloud notebook): `rs_run.py start NNN --command "..."`, and when it finishes
+`rs_run.py finish NNN --status done --metrics <downloaded metrics file>` (or `failed --note "..."`).
 
 Never re-run a finished or failed run and never edit its `config.yaml`. Create a new run (a
 `repeat` if the config is unchanged).
@@ -135,7 +138,7 @@ rs-log). If the finish message says a summary is due, run `/rs-log summary` befo
 
 ## Never
 
-- open, read or evaluate on the test split (only after the user types `/rs-lock test`);
+- open, read or evaluate on the test split (only after the user confirms it, rs-lock);
 - write or edit `metrics.json`, `run.json`, `ledger.csv` or `REPORT.md` by hand (the guard blocks it);
 - start runs above the compute threshold or delete runs without asking; change the protocol
-  (draft an amendment and let the user type `/rs-lock amend`).
+  (draft an amendment and ask the user to confirm it, rs-plan *Amending*).

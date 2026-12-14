@@ -7,11 +7,13 @@ Usage:
   python .rs/bin/rs_state.py lock-protocol
   python .rs/bin/rs_state.py unlock-protocol --reason "why the locked plan must change"
   python .rs/bin/rs_state.py open-test --run NNN [--approved-by "Name"]
+  python .rs/bin/rs_state.py ask plan | amend "<reason>" | test NNN
   python .rs/bin/rs_state.py permit plan|amend|test [ARG]     (the user only)
 
-lock-protocol, unlock-protocol and open-test are the user's decisions: they need a permit, written
-when the user types /rs-lock plan|amend|test (UserPromptSubmit hook) or runs `permit` in their own
-terminal. The guard stops the agent from writing one.
+lock-protocol, unlock-protocol and open-test are the user's decisions: they need a permit. The
+agent runs `ask` and puts the question to the user; when the user's next message is a plain yes,
+the UserPromptSubmit hook writes the permit. Typing /rs-lock plan|amend|test, or running `permit`
+in their own terminal, also writes it. The guard stops the agent from writing one.
 
 Moving the stage forward runs rs_check for the new stage first.
 Every lock, unlock and test opening is written to the journal.
@@ -65,9 +67,9 @@ def cmd_permit(root, a):
     return 0
 
 
-def cmd_lock(root, a):
-    p = rslib.protocol_path(root)
-    if not p.exists():
+def lock_ready(root):
+    """Raise unless the protocol can be locked; return its plan codes."""
+    if not rslib.protocol_path(root).exists():
         raise rslib.RSError("docs/protocol.md does not exist; write it in /rs-plan first")
     codes = rslib.protocol_codes(root)
     if not codes:
@@ -75,6 +77,38 @@ def cmd_lock(root, a):
     unset = rslib.unset_keys(rslib.load_config(root), rslib.PLAN_CONFIG_KEYS)
     if unset:  # the protocol's required content depends on these
         raise rslib.RSError("set %s in .rs/config.yaml before locking the protocol" % ", ".join(unset))
+    return codes
+
+
+def cmd_ask(root, a):
+    """Record what the agent is about to ask; the user's yes turns it into a permit."""
+    arg = (a.arg or "").strip()
+    if a.action == "plan":
+        lock_ready(root)
+        what = "lock the plan (docs/protocol.md) and the primary metric"
+    elif a.action == "amend":
+        if len(arg) < 10:
+            raise rslib.RSError("give the reason for the amendment, in the user's words")
+        what = "amend the locked plan: %s" % arg
+    else:
+        if not arg:
+            raise rslib.RSError("name the run the test set opens for: ask test NNN")
+        F = rs_check.run_checks(root, "test", arg)
+        if F.blocked:
+            print("cannot ask yet; missing:")
+            print_findings(F)
+            return 1
+        what = "open the test set once, for run %s" % rslib.resolve_run(root, arg).name
+    rslib.write_request(root, a.action, arg)
+    print("request recorded: %s." % what)
+    print("Now ask the user in one message what this fixes, and that a plain yes (or /rs-lock %s) "
+          "confirms it. Their next message decides: yes grants it, anything else cancels it." % a.action)
+    return 0
+
+
+def cmd_lock(root, a):
+    p = rslib.protocol_path(root)
+    codes = lock_ready(root)
     state = rslib.load_state(root)
     digest = rslib.sha256_file(p)
     track = rslib.track_digest(root)
@@ -121,7 +155,7 @@ def cmd_unlock(root, a):
 
 def cmd_open_test(root, a):
     permit = rslib.check_permit(root, ["test"])
-    who = (a.approved_by or "").strip() or "the user (/rs-lock test)"
+    who = (a.approved_by or "").strip() or "the user"
     want = permit.get("arg", "").split()[:1]
     if want and rslib.run_num(want[0]) != rslib.run_num(rslib.resolve_run(root, a.run).name):
         raise rslib.RSError("the user approved the test set for run %s, not %s" % (want[0], a.run))
@@ -156,13 +190,17 @@ def main():
     s = sub.add_parser("open-test")
     s.add_argument("--run", required=True)
     s.add_argument("--approved-by")
+    s = sub.add_parser("ask", help="record a request the user confirms with a plain yes")
+    s.add_argument("action", choices=rslib.PERMIT_ACTIONS)
+    s.add_argument("arg", nargs="?", default="")
     s = sub.add_parser("permit", help="record the user's /rs-lock decision (the user only)")
     s.add_argument("action", choices=rslib.PERMIT_ACTIONS)
     s.add_argument("arg", nargs="?", default="")
     a = ap.parse_args()
     root = rslib.find_root(a.root)
     return {"show": cmd_show, "set-stage": cmd_set_stage, "lock-protocol": cmd_lock,
-            "unlock-protocol": cmd_unlock, "open-test": cmd_open_test, "permit": cmd_permit}[a.cmd](root, a)
+            "unlock-protocol": cmd_unlock, "open-test": cmd_open_test, "permit": cmd_permit,
+            "ask": cmd_ask}[a.cmd](root, a)
 
 
 if __name__ == "__main__":

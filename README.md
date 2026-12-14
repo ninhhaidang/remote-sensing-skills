@@ -23,19 +23,20 @@ It is not for a one-off processing of a single scene, or if you do not use Claud
 
 ## What skills are there?
 
-You do not need to know them. Say what you want in your own words: the agent picks the step, does it, and moves on to the next. The one command you type yourself is **`/rs-lock`**, when you fix a decision. Apart from that it asks only before something expensive (a long run, a large download, a full-area map).
+You do not need to know them, and there is no command to remember. Say what you want in your own words, in any order: the agent picks the step, does it, and moves on to the next. It asks you only to fix a decision (lock the plan, change it, open the test set), where a plain "yes" confirms, and before something expensive (a long run, a large download, a full-area map).
 
 | You say something like | What happens | Written to |
 |---|---|---|
 | "I want to map rice with Sentinel-1, what has been done?" | Literature, data and methods; 2–3 options with checked citations | `docs/research/` |
-| "Set up a project here" | Folders and profile. Asks only for name, sensors and task | `.rs/`, `CLAUDE.md` |
+| "Set up a project here" | Folders and profile. Asks only for name, sensors and task. In a folder that already has your code, it keeps your layout and runs your own scripts | `.rs/`, `CLAUDE.md` |
 | "Try a quick U-Net run" | Runs it. Before a plan exists it is a *probe*: fine for learning, never cited in the paper | `experiments/NNN-name/` |
 | "Let's plan this properly" | A full draft: questions, hypotheses, the metric that decides, coded runs, with its own choices marked *(proposed)* | `docs/protocol.md` |
-| **`/rs-lock plan`** | You fix the plan. Also `/rs-lock amend <reason>` to change it, `/rs-lock test` to open the test set once | `.rs/state.yaml`, journal |
-| "Prepare the data" | Imagery, reference data, the calibration/validation/test split | `data/`, `docs/data-card.md` |
+| "Lock it" / "yes" when asked | You fix the plan. The same for changing it later or opening the test set once. Typing `/rs-lock plan`, `/rs-lock amend <reason>` or `/rs-lock test` also works | `.rs/state.yaml`, journal |
+| "Prepare the data" (before or after the plan) | Imagery, reference data, the calibration/validation/test split. Preprocessing and map export can be recorded as *process* runs | `data/`, `docs/data-card.md` |
 | "Try SAR on top of the baseline" | One run, one change, a verdict against the noise. The baseline's noise repeats run on their own when cheap | experiment folder with its own README, ledger, report |
 | "Note that we drop the lr idea" | A journal entry (decision, dead end, lesson…) | `journal/` |
 | "Where are we? What next?" | Status and a suggested next step, with sources; changes nothing | — |
+| "Draft the study area and methods" | Sections that need no results, any time | `paper/` |
 | "Write the results section" | A claims list tied to runs first, then the text, then a self-review | `paper/` |
 
 Behind these are 9 workflow skills and 8 knowledge skills (sensors, methods, reference data, stacking, validation, maps, tracking, diagnosis) that load on their own. The list is in [docs/reference.md](docs/reference.md). Slash commands such as `/rs-exp` still work as shortcuts.
@@ -52,7 +53,7 @@ Install (needs Claude Code and Python 3.8+; the scripts use the standard library
 Then open Claude Code in your project folder and talk. Each session opens with a short status and a suggested next step. Two ways to start:
 
 - **Explore first.** Set up and try things right away. Every run is recorded, but runs made before a plan are probes and never count as evidence.
-- **Plan first.** The agent drafts the plan, you lock it with `/rs-lock plan`, then it prepares the data and runs the baseline and the coded runs. Only these feed the paper.
+- **Plan first.** The agent drafts the plan and asks whether to lock it; you say yes. Then it prepares the data (if not done yet) and runs the baseline and the coded runs. Only these feed the paper.
 
 Most projects do a bit of the first, then the second. Everything it writes is meant to be read by people: the plan and the data card open with a short plain summary, every experiment folder has a README saying what changed, why and what came of it, `experiments/REPORT.md` starts with an *In short* section, and documents are written in your language (`language` in `.rs/config.yaml`). A probe that looks promising is re-run under the plan before it can be claimed. After a plugin upgrade the project's scripts refresh themselves at the next session.
 
@@ -82,7 +83,7 @@ Noise floor for miou: 0.0012 (2 × std of a difference between two runs, from 3 
 
 | Risk | How it is handled |
 |---|---|
-| Changing the question or metric after seeing results | The plan and primary metric are locked by you (`/rs-lock plan`); only you can change them (`/rs-lock amend <reason>`), and the reason goes to the journal. The agent cannot lock, unlock or open the test set itself |
+| Changing the question or metric after seeing results | The plan and primary metric are locked when you confirm; only your confirmation can change them, and the reason goes to the journal. Only your own message grants it, so the agent cannot lock, unlock or open the test set itself |
 | Not knowing which change caused a result | Each run has a parent and changes one parameter |
 | Exploration passed off as a result | Runs without a plan code are probes; they never enter the claims list |
 | Noise read as improvement | The ledger compares with the noise floor: `better`, `worse` or `within-noise` |
@@ -94,9 +95,9 @@ Noise floor for miou: 0.0012 (2 × std of a difference between two runs, from 3 
 
 The hook is a guard rail against accidents, not a security boundary. Details: [docs/reference.md](docs/reference.md).
 
-## Status (v0.6.0)
+## Status (v0.7.0)
 
-The scripts and hooks have 38 automated tests; CI runs them on Python 3.9 and 3.13. **No skill has been used with an agent on a real project yet**, and some Claude Code behaviours are unconfirmed. The knowledge packs are mostly general knowledge; each pack's *Review status* says what was checked against sources. Read [docs/limits.md](docs/limits.md) before relying on this for a paper.
+The scripts and hooks have 43 automated tests; CI runs them on Python 3.9 and 3.13. **No skill has been used with an agent on a real project yet**, and some Claude Code behaviours are unconfirmed. The knowledge packs are mostly general knowledge; each pack's *Review status* says what was checked against sources. Read [docs/limits.md](docs/limits.md) before relying on this for a paper.
 
 ## Cite and license
 

@@ -37,8 +37,8 @@ on 10% of tiles). Details go in `docs/data-card.md`.
 
 - Split: 10 km spatial blocks, assigned 70/15/15 to train / validation / test, stratified by
   province. A block is never split. Recorded in `data/split.json`.
-- Test set: opened once, for the final configuration chosen on validation, after the user types
-  `/rs-lock test`.
+- Test set: opened once, for the final configuration chosen on validation, when the user
+  confirms it (rs-lock).
 - Map accuracy assessment (if a map product is made): stratified random sample, Olofsson et al.
   (2014) area estimation.
 

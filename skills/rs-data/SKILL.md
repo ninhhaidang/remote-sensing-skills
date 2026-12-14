@@ -3,22 +3,24 @@ name: rs-data
 description: Prepare image data and reference data for an rs project — acquisition, preprocessing, stacking, reference data, the calibration/validation/test split, data/manifest.json and docs/data-card.md. Use when the user needs to download, preprocess, organise, stack or split data in a project that has .rs/.
 argument-hint: "[what to prepare]"
 metadata:
-  version: "1.1"
-  last-reviewed: "2026-11-16"
+  version: "1.2"
+  last-reviewed: "2026-12-14"
 ---
 
 # rs-data: data, manifest, split
 
-Turns the protocol's data section into files the experiments can use, and records where every file
-came from. All commands are `python .rs/bin/<script>` from the project root.
+Turns what the study needs into files the experiments can use, and records where every file came
+from. It can start before the plan is locked: seeing what data exists often shapes the plan. All
+commands are `python .rs/bin/<script>` from the project root.
 
 ## Before anything
 
-1. `rs_check.py data` must print `READY` (protocol locked, primary metric set): the split design
-   comes from the protocol. If it is blocked, say so in plain words and offer to plan the study
-   first (rs-plan). Exploring data before the protocol exists is fine in `notebooks/explore/` and
-   in probes, but nothing from it enters the manifest.
-2. Read `docs/protocol.md` (data and validation sections) and `.rs/config.yaml`.
+1. `rs_check.py setup`. Then `rs_state.py show`:
+   - **protocol locked** → follow its data and validation sections; they decide the split.
+   - **no locked protocol yet** → prepare what the user asked for, design the split with rs-valid
+     yourself, and say in one line that the plan will build on it and that changing it after the
+     lock is an amendment. Keep the test part unseen from the start, exactly as below.
+2. Read `docs/protocol.md` (data and validation sections) if it exists, and `.rs/config.yaml`.
 3. Read the knowledge you need: the rs-sensor packs named in `sensors`; rs-stack when more than
    one source or date is combined; rs-ref for reference data; rs-valid before splitting.
 
@@ -36,9 +38,12 @@ came from. All commands are `python .rs/bin/<script>` from the project root.
    | `public-benchmark` | download the official release into `data/raw/<benchmark>/`; record version and checksum; keep the official split files. |
    | `cloud` | no local raw files. Record platform, collection id, filters and the export or processing code (`scripts/`), so the same data can be requested again. |
 
-3. **Preprocess** with a script in `scripts/` that reads its parameters from `configs/data/*.yaml`
-   and writes to `data/proc/`. Follow the pack's preprocessing chain in order. No manual steps in a
-   GUI; if one is unavoidable, write it in the data card. Mask before computing indices or
+3. **Preprocess** with a script (in `scripts/`, or the project's own) that reads its parameters
+   from a config file (`configs/data/*.yaml` in a standard project) and writes to `data/proc/`.
+   Running it as a `process` run (`rs_run.py new --kind process --from <config>`, then `exec`)
+   records the exact settings and log next to the experiments; it needs no plan and no metrics.
+   Follow the pack's preprocessing chain in order. No manual steps in a GUI; if one is
+   unavoidable, write it in the data card. Mask before computing indices or
    composites, and have the script report the valid fraction of each scene; exclude scenes that
    are mostly masked and list them in the data card. Stack to the common grid (`crs`,
    `resolution` in the profile) into `data/stack/` following rs-stack, and run its registration
@@ -56,9 +61,11 @@ came from. All commands are `python .rs/bin/<script>` from the project root.
 
 7. **Write `docs/data-card.md`** from [assets/data-card.md](assets/data-card.md).
 
-8. **Verify and hand over.** `rs_check.py exp` must print `READY`, then `rs_state.py set-stage exp`.
-   Journal what was prepared and any known issue
-   (`rs_journal.py add --kind note --text "..."`). Next step: `/rs-exp`, starting with the baseline.
+8. **Verify and hand over.** Journal what was prepared and any known issue
+   (`rs_journal.py add --kind note --text "..."`). If `rs_check.py exp` prints `READY`, run
+   `rs_state.py set-stage exp` and go on to the baseline. If only the lock is missing, say the
+   data is ready, that quick runs on it are probes until the plan is locked, and offer to draft
+   or finish the plan.
 
 ## File formats
 
@@ -97,5 +104,5 @@ The lists hold unit ids (blocks, scenes, sites), not pixels. A unit appears in o
 - modify or delete files in `data/raw/`;
 - download or export large data without asking;
 - compute normalisation statistics, class weights or thresholds on validation or test data;
-- move a unit between train, val and test after the first run exists. If the split must change,
-  it is a protocol amendment (`/rs-plan amend`) and earlier runs no longer compare.
+- move a unit between train, val and test once the plan is locked. If the split must change then,
+  it is a protocol amendment (rs-plan, *Amending*) and earlier runs no longer compare.

@@ -1,6 +1,37 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 — 2026-12-14
+
+More flexible and easier to use: steps in any order, a plain "yes" instead of a command, the
+user's own codebase as it is. The rules still apply where results become evidence.
+
+- **A plain yes confirms a decision.** The agent runs `rs_state.py ask plan | amend "<reason>" |
+  test NNN` (which checks the step can be taken) and asks; when the user's next message is a short
+  yes ("ok", "đồng ý", "yes, lock it"), the UserPromptSubmit hook records the permit. Any other
+  answer cancels the request. `/rs-lock` still works. rs-lock can now be loaded by the agent (its
+  scripts still refuse without the user's permit), and its steps run after either kind of
+  confirmation.
+- **Steps in any order.** rs-data runs before the plan is locked (the split is designed with
+  rs-valid and becomes part of the plan at the lock); rs-write drafts introduction, study area,
+  data and methods at any time, and only claims and results wait for `rs_check.py write`.
+- **Existing codebases.** `rs_init.py --adopt` adds only `.rs/`, `docs/`, `experiments/`,
+  `journal/` and `paper/`, and writes a CLAUDE.md section on running the project's own command.
+  `rs_run.py exec` fills `{key.path}` placeholders from the run's `config.yaml`
+  (`python train.py --lr {train.lr}`), and `exec`/`finish --metrics <file>` copies metrics written
+  elsewhere into the run folder (also fixes `finish` for runs made elsewhere, whose metrics the
+  guard kept the agent from copying in).
+- **`process` runs** for preprocessing, InSAR processing and map export: done without
+  `metrics.json`, no plan needed, never compared; shown as *processing* in the report.
+- **Sweeps before a plan:** `rs_run.py sweep` without `--code` makes one probe per value.
+- **Quieter probes:** creating a probe before the plan prints one line instead of every missing item.
+- **New config keys in a run:** `--change +train.warmup=5` adds a setting the parent config does
+  not have; a plain `--change` to a missing key is still refused (typo guard) and suggests the `+`.
+- **Open profile values.** `task`, `goal`, `data_mode` and `temporal` accept other values with a
+  warning instead of blocking, and `goal`, `data_mode`, `temporal` can be lists
+  (`data_mode: [cloud, self-prepared]`); every matching rule applies.
+- Existing projects keep their CLAUDE.md, whose rs section still says to type `/rs-lock` (which
+  still works). To get the new text, delete the block between the `rs-skills` markers and re-run
+  `rs_init.py --root .`.
 
 - **Evals run with a real agent.** `python evals/run_evals.py` builds each case's fixture state,
   runs `claude -p` with only this plugin loaded and has a judge model grade `expect` / `must_not`.

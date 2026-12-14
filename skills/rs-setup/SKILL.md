@@ -4,8 +4,8 @@ description: Create a remote sensing research project — folder skeleton, proje
 argument-hint: "[project folder]"
 compatibility: Python 3.8+; scripts use the standard library only (PyYAML and matplotlib are used when installed).
 metadata:
-  version: "1.3"
-  last-reviewed: "2026-11-16"
+  version: "1.4"
+  last-reviewed: "2026-12-14"
 ---
 
 # rs-setup: create the project
@@ -31,7 +31,15 @@ Below, `INIT` means `python <base>/scripts/rs_init.py`.
    gave or clearly implied them, but do not ask for them now: they are settled in `/rs-plan`, and
    `rs_check` asks for them before the protocol is locked. Fields and their effects are in
    [references/profile.md](references/profile.md). Do not invent values; leave unknown ones out
-   (they stay null).
+   (they stay null). A value outside the listed ones is fine when it fits the study better (it
+   only gives a warning), and `goal`, `data_mode`, `temporal` take a comma list when several apply.
+
+   **Existing code?** If the folder already holds the user's code (training or processing
+   scripts, configs, a package), add `--adopt`: only `.rs/`, `docs/`, `experiments/`, `journal/`
+   and `paper/` are added, the code keeps its layout, and CLAUDE.md explains running the project's
+   own command with `rs_run.py exec` and `{key.path}` placeholders. Find its entry point and
+   config (or the options its command takes) and say in the hand-over how the first run will be
+   launched. Never move or restructure the user's code.
 
 3. **Create.** Setting up only adds folders and files and never overwrites one, so do it without
    asking. Add `--git` only if the user asked for a repository. Flags (`--dry-run` previews):
@@ -39,7 +47,8 @@ Below, `INIT` means `python <base>/scripts/rs_init.py`.
    ```
    INIT --root <folder> --name <name> --sensors sar,multispectral --task segmentation \
         [--methods deep-learning] [--goal method] [--data-mode self-prepared] [--temporal series] \
-        [--has-learning true] [--crs EPSG:32648] [--primary-metric miou] [--git] [--project-hooks]
+        [--has-learning true] [--crs EPSG:32648] [--primary-metric miou] [--adopt] [--git] \
+        [--project-hooks]
    ```
 
    `--project-hooks` writes the guard, session-start and prompt hooks into `.claude/settings.json`. Use it
@@ -51,10 +60,11 @@ Below, `INIT` means `python <base>/scripts/rs_init.py`.
    some fields are not set yet is expected.
 
 5. **Hand over.** Tell the user, in two or three sentences of plain language: where the project
-   is, and the two ways on: plan the study now, or explore first with a few quick runs (those are
-   probes: fine for learning, never cited in the paper). They can just say which; no command is
-   needed. The only command they will ever type is `/rs-lock`, to fix a decision (lock the plan,
-   amend it, open the test set). If a sensor or method has no knowledge pack yet, say so.
+   is, and the ways on, in any order: plan the study, prepare the data, or explore first with a
+   few quick runs (those are probes: fine for learning, never cited in the paper). They can just
+   say what they want; no command is needed. When a decision has to be fixed (locking the plan,
+   amending it, opening the test set) you will ask and a plain yes confirms it. If a sensor or
+   method has no knowledge pack yet, say so.
 
 ## What gets created
 
@@ -78,7 +88,7 @@ copied from; when it differs from the installed plugin, the session-start hook r
 | Script | Owner skill | Use |
 |---|---|---|
 | `rs_check.py <step>` | rs-setup | are the files a step needs present and valid? exit 1 if not |
-| `rs_state.py` | rs-setup | `show`, `set-stage`; `lock-protocol`, `unlock-protocol --reason`, `open-test` (need the user's `/rs-lock` permit) |
+| `rs_state.py` | rs-setup | `show`, `set-stage`; `ask` (request the user's confirmation); `lock-protocol`, `unlock-protocol --reason`, `open-test` (need it) |
 | `rs_run.py` | rs-exp | create, execute and close runs |
 | `rs_ledger.py` | rs-track | rebuild `ledger.csv`, `REPORT.md`, figures |
 | `rs_journal.py` | rs-log | append entries, summaries, index |

@@ -1,6 +1,6 @@
 # Protocol — <project name>
 
-<!-- Template used by rs-plan. The user locks it by typing /rs-lock plan.
+<!-- Template used by rs-plan. The user confirms the lock (rs-lock).
      Plan codes are defined by lines that START with the code (see "Plan"). -->
 
 ## In short

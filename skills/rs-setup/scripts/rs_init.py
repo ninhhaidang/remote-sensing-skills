@@ -6,15 +6,19 @@ Usage (from the plugin):
   python <plugin>/skills/rs-setup/scripts/rs_init.py --root PATH --name NAME \
       --sensors sar,multispectral --task segmentation \
       [--methods deep-learning --goal method --data-mode self-prepared --temporal series \
-       --has-learning true] [--crs EPSG:32648] [--git] [--project-hooks] [--dry-run]
+       --has-learning true] [--crs EPSG:32648] [--adopt] [--git] [--project-hooks] [--dry-run]
 
   Profile fields left out stay null; rs_check asks for them before the protocol is locked.
+  goal, data_mode and temporal take a comma-separated list when more than one applies.
+  --adopt keeps an existing codebase's own layout: only .rs/, docs/, experiments/, journal/
+  and paper/ are added, and CLAUDE.md describes running the project's own command.
 
   python <plugin>/skills/rs-setup/scripts/rs_init.py --root PATH --refresh-bin
 """
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -46,6 +50,7 @@ DIRS = [
 KEEP = ["configs/data", "configs/method", "configs/exp", "scripts", "notebooks/explore",
         "notebooks/analysis", "notebooks/figures", "data/raw", "data/proc", "data/stack",
         "data/ref", "products", "paper/figures", "docs/research", "tests"]
+ADOPT_DIRS = [".rs/bin", "docs/research", "experiments", "journal", "paper/figures"]
 
 
 class Plan:
@@ -81,6 +86,14 @@ def yaml_list(csv):
     return "[%s]" % ", ".join(items)
 
 
+def claude_md(name, adopt):
+    """The CLAUDE.md asset with the code-layout section that fits the project."""
+    text = (ASSETS / "CLAUDE.md").read_text(encoding="utf-8").replace("__NAME__", name)
+    keep, drop = ("adopt", "standard") if adopt else ("standard", "adopt")
+    text = re.sub(r"<!-- if:%s -->.*?<!-- end -->\n" % drop, "", text, flags=re.S)
+    return re.sub(r"<!-- (if:%s|end) -->\n" % keep, "", text)
+
+
 def build_config(a):
     text = (ASSETS / "config.yaml").read_text(encoding="utf-8")
     sets = {
@@ -88,7 +101,9 @@ def build_config(a):
         "temporal": a.temporal, "crs": a.crs, "track.primary_metric": a.primary_metric,
     }
     for k, v in sets.items():
-        if v:
+        if v and "," in v and k in ("goal", "data_mode", "temporal"):
+            text, _ = rslib.set_yaml_value(text, k, yaml_list(v))
+        elif v:
             text, _ = rslib.set_yaml_value(text, k, rslib._yaml_scalar_text(v))
     if a.sensors:
         text, _ = rslib.set_yaml_value(text, "sensors", yaml_list(a.sensors))
@@ -144,13 +159,16 @@ def main():
     ap.add_argument("--name")
     ap.add_argument("--sensors", help="comma-separated, e.g. sar,multispectral")
     ap.add_argument("--methods", help="comma-separated, e.g. deep-learning")
-    ap.add_argument("--task", choices=rslib.ENUMS["task"])
-    ap.add_argument("--goal", choices=rslib.ENUMS["goal"])
-    ap.add_argument("--data-mode", choices=rslib.ENUMS["data_mode"])
-    ap.add_argument("--temporal", choices=rslib.ENUMS["temporal"])
+    # values the skills branch on are listed in rslib.ENUMS; others are allowed (rs_check warns)
+    ap.add_argument("--task")
+    ap.add_argument("--goal")
+    ap.add_argument("--data-mode")
+    ap.add_argument("--temporal")
     ap.add_argument("--has-learning", choices=["true", "false"])
     ap.add_argument("--crs")
     ap.add_argument("--primary-metric")
+    ap.add_argument("--adopt", action="store_true",
+                    help="existing codebase: add only the rs folders, keep its own layout")
     ap.add_argument("--git", action="store_true", help="git init if not a repository")
     ap.add_argument("--project-hooks", action="store_true",
                     help="also install hooks in .claude/settings.json (for use without the plugin)")
@@ -170,13 +188,15 @@ def main():
     existing = (root / ".rs" / "config.yaml").exists()
     if not existing and not a.name:
         a.name = root.name
-    for d in DIRS:
+    for d in ADOPT_DIRS if a.adopt else DIRS:
         P.mkdir(root / d)
     for d in KEEP:
+        if a.adopt and d not in ADOPT_DIRS:
+            continue
         if not any((root / d).iterdir()) if (root / d).exists() else True:
             P.write(root / d / ".gitkeep", "")
-    for pkg in ["src/rsproj", "src/rsproj/data", "src/rsproj/methods",
-                "src/rsproj/validation", "src/rsproj/viz"]:
+    for pkg in [] if a.adopt else ["src/rsproj", "src/rsproj/data", "src/rsproj/methods",
+                                   "src/rsproj/validation", "src/rsproj/viz"]:
         P.write(root / pkg / "__init__.py", "")
 
     if existing:
@@ -189,7 +209,7 @@ def main():
         "updated: null", "updated: %s" % rslib._yaml_scalar_text(ts))
     P.write(root / ".rs" / "state.yaml", state)
 
-    cl = (ASSETS / "CLAUDE.md").read_text(encoding="utf-8").replace("__NAME__", a.name or root.name)
+    cl = claude_md(a.name or root.name, a.adopt)
     cpath = root / "CLAUDE.md"
     if cpath.exists():
         cur = cpath.read_text(encoding="utf-8")

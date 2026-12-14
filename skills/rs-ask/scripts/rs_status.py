@@ -41,11 +41,13 @@ def next_steps(root, cfg, state, rows, meta, open_q, F, nxt_step):
     locked, ok, msg = rslib.protocol_status(root, state)
     missing = [(m, f) for l, m, f in F.items if l == "missing"]
     if not rslib.protocol_path(root).exists():
-        out.append("/rs-plan: write docs/protocol.md (questions, metrics, coded plan H/B/A) and lock it")
+        out.append("plan the study (rs-plan): draft docs/protocol.md; probes, data preparation and "
+                   "early paper sections need not wait for it")
     elif not locked:
-        out.append("/rs-plan: finish and lock the protocol (rs_state.py lock-protocol)")
+        out.append("finish the plan and ask the user to confirm the lock (rs_state.py ask plan)")
     elif not ok:
-        out.append("protocol changed after locking: record why (rs_state.py unlock-protocol --reason), then lock again")
+        out.append("protocol changed after locking: ask the user to confirm an amendment "
+                   "(rs_state.py ask amend \"<reason>\")")
     elif missing:
         out.append("fix what blocks '%s': %s" % (nxt_step, "; ".join("%s → %s" % mf for mf in missing[:3])))
     running = [r for r in rows if r["status"] == "running"]
@@ -64,7 +66,7 @@ def next_steps(root, cfg, state, rows, meta, open_q, F, nxt_step):
             todo = [c for c in codes if c not in done_codes]
             if todo:
                 out.append("/rs-exp: plan codes without a finished run: %s" % ", ".join(todo))
-            elif cfg.get("goal") in ("application", "data-product") and not any(
+            elif rslib.profile_is(cfg, "goal", "application", "data-product") and not any(
                     p.is_file() and p.name != ".gitkeep" for p in (Path(root) / "products").rglob("*")):
                 out.append("produce the map product (rs-map) and assess its accuracy (rs-valid)")
             else:
@@ -93,8 +95,10 @@ def main():
     hib = meta["higher_is_better"]
     locked, ok, pmsg = rslib.protocol_status(root, state)
     L = []
+    goal = cfg.get("goal")
     L.append("[recorded] project %s — %s, goal %s; sensors %s; methods %s (.rs/config.yaml)" % (
-        cfg.get("name"), cfg.get("task"), cfg.get("goal") or "not set", ", ".join(cfg.get("sensors") or []),
+        cfg.get("name"), cfg.get("task"), (", ".join(goal) if isinstance(goal, list) else goal) or "not set",
+        ", ".join(cfg.get("sensors") or []),
         ", ".join(cfg.get("methods") or []) or "not set"))
     L.append("[recorded] stage %s; protocol %s; test set %s (.rs/state.yaml)" % (
         state.get("stage"), pmsg if locked else "not locked",

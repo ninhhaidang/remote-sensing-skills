@@ -203,6 +203,9 @@ def run_readme(row, parent, pm):
         L.append("- **Why:** %s" % row["why"].rstrip(".") + ".")
     if row["kind"] == "probe":
         L.append("- **Counts as:** exploration (probe). Recorded, but never evidence in the paper.")
+    elif row["kind"] == "process":
+        L.append("- **Counts as:** processing: it produces data or a product, not metrics%s." % (
+            " (plan item %s)" % row["code"] if row["code"] else ""))
     elif row["code"]:
         L.append("- **Counts as:** plan item %s (%s run)." % (row["code"], row["kind"]))
     L.append("- **Status:** %s%s." % (row["status"], (", finished %s" % row["finished"]) if row["finished"] else ""))
@@ -231,9 +234,11 @@ def in_short(rows, meta, state):
         kinds[r["kind"]] = kinds.get(r["kind"], 0) + 1
     failed = sum(1 for r in rows if r["status"] in ("failed", "aborted"))
     L = ["## In short", "",
-         "- %d run(s): %d planned, %d probe(s), %d repeat(s)%s." % (
-             len(rows), len(rows) - kinds.get("probe", 0) - kinds.get("repeat", 0),
-             kinds.get("probe", 0), kinds.get("repeat", 0), ("; %d failed" % failed) if failed else "")]
+         "- %d run(s): %d planned, %d probe(s), %d repeat(s)%s%s." % (
+             len(rows), len(rows) - kinds.get("probe", 0) - kinds.get("repeat", 0) - kinds.get("process", 0),
+             kinds.get("probe", 0), kinds.get("repeat", 0),
+             (", %d processing" % kinds["process"]) if kinds.get("process") else "",
+             ("; %d failed" % failed) if failed else "")]
     coded = [r for r in rows if r["kind"] not in ("probe", "repeat") and r["status"] == "done"
              and r["value"] is not None]
     if coded:

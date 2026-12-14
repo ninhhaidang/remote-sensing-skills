@@ -4,8 +4,8 @@ description: Knowledge on validation in remote sensing — keeping calibration, 
 user-invocable: false
 compatibility: Needs a project created by /rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
 metadata:
-  version: "1.1"
-  last-reviewed: "2026-11-16"
+  version: "1.2"
+  last-reviewed: "2026-12-14"
 ---
 
 # rs-valid: independent validation, metrics, map accuracy
@@ -68,7 +68,7 @@ Choose one primary metric in the protocol; report the rest as secondary.
 
 ## Test set
 
-Opened once, for the final configuration, by the user typing `/rs-lock test [run]` (rs-lock);
+Opened once, for the final configuration, when the user confirms it (rs-lock);
 the agent cannot open it. Then one evaluation writing
 `test_metrics.json`. Choosing between runs after seeing test numbers turns the test set into a
 validation set; `rs_check.py` flags test metrics found anywhere else as leakage.
