@@ -1,6 +1,6 @@
 ---
 name: rs-plan
-description: Write and lock the research protocol docs/protocol.md — questions, hypotheses, validation design, primary metric and the coded plan (B#, H#, A#). Use when the user asks to plan the study, lock the protocol or amend a locked one, or when they want results that can go into the paper and no protocol is locked yet.
+description: Write and lock the research protocol docs/protocol.md — questions, hypotheses, validation design, primary metric and the coded plan (B#, H#, A#). Use when the user asks to plan the study, revise the draft protocol or draft an amendment to a locked one (locking itself is rs-lock), or when they want results that can go into the paper and no protocol is locked yet.
 metadata:
   version: "1.5"
   last-reviewed: "2026-12-15"
@@ -21,6 +21,8 @@ Say this when probes exist, and use them to inform the plan, not to replace it.
 
 1. **Check.** `rs_check.py plan` must not be `BLOCKED` (fix `.rs/config.yaml` if it is).
    `rs_state.py show`: if `protocol_locked` is true, this is an amendment; go to *Amending*.
+   If `docs/protocol.md` already exists and is not locked, revise that draft rather than start
+   over; if the user only asked to lock it, hand over to rs-lock.
    If `rs_check.py setup` warns that profile fields are not set yet (`methods`, `goal`,
    `data_mode`, `temporal`, `has_learning`), propose values from what is known, write them to
    `.rs/config.yaml` and list them as *(proposed)* in the hand-over: the protocol's required
@@ -42,7 +44,9 @@ Say this when probes exist, and use them to inform the plan, not to replace it.
    its place and ask about all of them together in the hand-over, after the draft exists. Start the file with the *In short* paragraph: what is tested, how
    it is judged, what would count as success, in plain words a reader outside the project gets.
    Write prose in the user's language (`language` in `.rs/config.yaml`, else the language they
-   write in); keep codes, file names and metric keys as they are.
+   write in); keep codes, file names and metric keys as they are, and keep the English word
+   `Plan` in the plan's heading (e.g. `## 6. Plan (Kế hoạch)`): the scripts find the plan codes
+   under it, and without it they read the whole file, so band names such as B8 become codes.
 
    | Section | What must be settled |
    |---|---|
@@ -94,7 +98,8 @@ the question if the noise floor is below the smallest effect that matters.
 - Before any run exists the noise is unknown. Write the smallest effect that matters in the
   protocol anyway, and make the first step after the baseline a noise estimate: at least three
   `repeat` runs of the baseline, more when runs are cheap. Two repeats give a very rough estimate.
-- Once `rs_status.py` shows a noise floor, compare it with the smallest effect that matters.
+- Once `experiments/REPORT.md` (`rs_ledger.py report`) states a noise floor for the primary
+  metric, compare it with the smallest effect that matters.
   If the floor is larger, say so before tuning anything. The options are: more seeds per run
   (the mean of several seeds varies less; then estimate noise from repeats of such runs), a
   larger or less clustered validation set, removing sources of randomness that are not part of

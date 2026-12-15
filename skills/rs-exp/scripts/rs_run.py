@@ -40,6 +40,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 _here = Path(__file__).resolve().parent
@@ -282,11 +283,15 @@ def do_start(root, d, info, command):
     rslib.write_json(d / "run.json", info)
 
 
-def import_metrics(d, src):
-    """Copy a metrics file the run's command wrote elsewhere into the run folder."""
+def import_metrics(d, src, since=None):
+    """Copy a metrics file the run's command wrote elsewhere into the run folder. With `since`
+    (the start time), a file not written during the run is refused: it is an earlier run's."""
     src = Path(src)
     if not src.is_file():
         raise rslib.RSError("metrics file %s not found" % src)
+    if since is not None and src.stat().st_mtime < since - 2:  # 2 s: coarse file-system clocks
+        raise rslib.RSError("metrics file %s was not written by this run (it predates the start); "
+                            "make the command write it fresh, e.g. under {run_dir}" % src)
     try:
         if not isinstance(json.loads(src.read_text(encoding="utf-8")), dict):
             raise ValueError("not a JSON object")
@@ -354,7 +359,7 @@ def cmd_start(root, a):
 
 def cmd_finish(root, a):
     d, info = load_info(root, a.run)
-    if a.metrics:
+    if a.metrics and info["status"] in ("planned", "running"):  # a closed run keeps its metrics
         import_metrics(d, Path(root) / a.metrics)
     do_finish(root, d, info, a.status, a.note)
     return 0
@@ -376,7 +381,7 @@ def cmd_exec(root, a):
     do_start(root, d, info, " ".join(cmd))
     env = dict(os.environ, RS_RUN_DIR=rel, RS_RUN_ID=info["id"], RS_CONFIG=rel + "/config.yaml")
     print("running %s: %s" % (d.name, " ".join(cmd)), flush=True)
-    status, note = "failed", None
+    status, note, t0 = "failed", None, time.time()
     try:
         with open(d / "log.txt", "a", encoding="utf-8") as log:
             p = subprocess.Popen(cmd, cwd=root, env=env, stdout=subprocess.PIPE,
@@ -387,7 +392,7 @@ def cmd_exec(root, a):
             rc = p.wait()
         if rc == 0 and a.metrics:
             try:
-                import_metrics(d, Path(root) / a.metrics)
+                import_metrics(d, Path(root) / a.metrics, since=t0)
             except rslib.RSError as e:
                 note = str(e)
         if rc == 0 and ((d / "metrics.json").exists() or info.get("kind") == "process"):

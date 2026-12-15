@@ -1,6 +1,6 @@
 ---
 name: rs-valid
-description: Knowledge on validation in remote sensing — keeping calibration, validation and test data independent under spatial and temporal autocorrelation, choosing metrics per task, and map accuracy assessment with area estimation (rs_accuracy.py). Use when designing a split, choosing or reporting metrics, opening the test set, or assessing the accuracy of a map product. For comparing runs and the noise floor, use rs-track.
+description: Knowledge on validation in remote sensing — keeping calibration, validation and test data independent under spatial and temporal autocorrelation, choosing metrics per task, and map accuracy assessment with area estimation (rs_accuracy.py). Use when designing a split, choosing or reporting metrics (also for the one test-set evaluation; opening it is rs-lock), or assessing the accuracy of a map product. For comparing runs and the noise floor, use rs-track.
 compatibility: Needs a project created by rs-setup (.rs/) and Python 3.8+; scripts use the standard library only.
 metadata:
   version: "1.3"
@@ -67,9 +67,8 @@ Choose one primary metric in the protocol; report the rest as secondary.
 
 ## Test set
 
-Opened once, for the final configuration, when the user confirms it (rs-lock);
-the agent cannot open it. Then one evaluation writing
-`test_metrics.json`. Choosing between runs after seeing test numbers turns the test set into a
+Opened once, for the final configuration: only the user decides, and after their yes the agent
+opens it with rs-lock. Then one evaluation writing `test_metrics.json` (rs-exp, run contract). Choosing between runs after seeing test numbers turns the test set into a
 validation set; `rs_check.py` flags test metrics found anywhere else as leakage.
 
 ## Map accuracy and area

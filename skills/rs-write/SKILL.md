@@ -76,7 +76,7 @@ bring those in.
    `REPORT.md`, a `test_metrics.json` or `docs/accuracy.md`. Remove or flag any that does not.
 
 6. **Check the references.** `rs_cite.py <reference list or draft>.md` looks each one up in
-   CrossRef. Fix every `mismatch`; confirm every `not_found` by hand or remove it.
+   CrossRef. Fix every `mismatch`; confirm every `not_found` by hand or remove it; re-run on `error` (the lookup failed).
 
 7. **Self-review** with [references/self-review.md](references/self-review.md): type each claim,
    apply only the checks that claim depends on, and write the concerns that matter to

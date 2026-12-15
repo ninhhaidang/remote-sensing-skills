@@ -32,5 +32,5 @@ exceptions so they are visible instead of hidden.
 - Usually the best `done` run on the same line (same code family), so improvements stack.
 - For an ablation (A code), the parent is the full model being ablated.
 - For comparing alternatives on equal footing, give all of them the same parent.
-- Never a `failed`, `aborted`, `probe` or `repeat` run.
+- Never a `failed`, `aborted` or `repeat` run; a `probe` only as the parent of another probe.
 - For a `process` run that exports a map, the parent is the finished run whose model it applies.

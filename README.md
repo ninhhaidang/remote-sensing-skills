@@ -91,7 +91,7 @@ Noise floor for miou: 0.0012 (2 × std of a difference between two runs, from 3 
 
 | Risk | How it is handled |
 |---|---|
-| Changing the question or metric after seeing results | The plan and primary metric are locked when you confirm; only your confirmation can change them, and the reason goes to the journal. Only your own message grants it, so the agent cannot lock, unlock or open the test set itself |
+| Changing the question or metric after seeing results | The plan and primary metric are locked when you confirm; only your confirmation can change them, and the reason goes to the journal. With the Claude Code plugin only your own message grants it, so the agent cannot lock, unlock or open the test set itself; in other agents it records your yes in your words, kept in the journal |
 | Not knowing which change caused a result | Each run has a parent and changes one parameter |
 | Exploration passed off as a result | Runs without a plan code are probes; they never enter the claims list |
 | Noise read as improvement | The ledger compares with the noise floor: `better`, `worse` or `within-noise` |
@@ -103,9 +103,9 @@ Noise floor for miou: 0.0012 (2 × std of a difference between two runs, from 3 
 
 These are guard rails against accidents, not a security boundary. In Claude Code, hooks also block direct edits to evidence files and record your yes themselves; in other agents the agent follows the same rules from the project's `AGENTS.md`, and the scripts catch what they can after the fact. Details: [docs/reference.md](docs/reference.md), [docs/limits.md](docs/limits.md).
 
-## Status (v0.8.0)
+## Status (v0.8.1)
 
-The scripts and hooks have 46 automated tests; CI runs them on Python 3.9 and 3.13. The skills have been used on many real remote sensing projects, in Claude Code and in other agents (Antigravity, Codex, Hermes Agent, OpenClaw, OpenBot…). Some Claude Code behaviours are unconfirmed. The knowledge packs are mostly general knowledge; each pack's *Review status* says what was checked against sources. Read [docs/limits.md](docs/limits.md) before relying on this for a paper.
+The scripts and hooks have 50 automated tests; CI runs them on Python 3.9 and 3.13. The skills have been used on many real remote sensing projects, in Claude Code and in other agents (Antigravity, Codex, Hermes Agent, OpenClaw, OpenBot…). Some Claude Code behaviours are unconfirmed. The knowledge packs are mostly general knowledge; each pack's *Review status* says what was checked against sources. Read [docs/limits.md](docs/limits.md) before relying on this for a paper.
 
 ## Cite and license
 

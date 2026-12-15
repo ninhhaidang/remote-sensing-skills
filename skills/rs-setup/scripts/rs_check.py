@@ -180,6 +180,9 @@ def check_test(root, cfg, state, F, run_ref):
     rec = rslib.load_run(root, d)
     if rec["status"] != "done" or not rec["val"]:
         F.missing("run %s is not done with validation metrics" % rec["id"], "finish the run first")
+    elif rec["run"].get("kind") in rslib.FREE_KINDS or not rec["run"].get("code"):
+        F.missing("run %s has no plan code (a %s run): the test set is for a coded run" % (
+            rec["id"], rec["run"].get("kind")), "re-run it under the plan with a code, then pick that run")
     else:
         F.ok("run %s is done" % rec["name"])
 

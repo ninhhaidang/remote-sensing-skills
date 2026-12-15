@@ -1,7 +1,8 @@
 # Protocol — <project name>
 
 <!-- Template used by rs-plan. The user confirms the lock (rs-lock).
-     Plan codes are defined by lines that START with the code (see "Plan"). -->
+     Plan codes are defined by lines that START with the code (see "Plan").
+     Keep the word "Plan" in that heading when translating: the scripts look for it. -->
 
 ## In short
 

@@ -39,7 +39,7 @@ Bạn không cần nhớ, cũng không có lệnh nào phải thuộc. Cứ nói
 | "Soạn phần khu vực nghiên cứu và phương pháp" | Các phần không cần kết quả, lúc nào cũng được | `paper/` |
 | "Viết phần kết quả" | Danh sách claim gắn với lần chạy trước, rồi văn bản, rồi tự rà soát | `paper/` |
 
-Phía sau là 9 skill quy trình và 8 skill kiến thức (cảm biến, phương pháp, dữ liệu tham chiếu, ghép ảnh, kiểm chứng, bản đồ, theo dõi, chẩn đoán) tự nạp khi cần. Danh sách ở [docs/reference.md](docs/reference.md). Agent nào cho gọi skill theo tên (như `/rs-exp` trong Claude Code) thì dùng được như phím tắt.
+Phía sau là 9 skill quy trình và 8 skill kiến thức (cảm biến, phương pháp, dữ liệu tham chiếu, chồng lớp ảnh, kiểm chứng, bản đồ, theo dõi, chẩn đoán) tự nạp khi cần. Danh sách ở [docs/reference.md](docs/reference.md). Agent nào cho gọi skill theo tên (như `/rs-exp` trong Claude Code) thì dùng được như phím tắt.
 
 ## Cách dùng
 
@@ -67,7 +67,7 @@ Phần lớn dự án làm một chút cách thứ nhất rồi chuyển sang c�
 
 ### Một phiên làm việc trông như thế nào
 
-Các con số dưới đây lấy từ dữ liệu giả của bộ test (mô hình giả, điểm tổng hợp).
+Các con số dưới đây lấy từ dữ liệu giả của bộ test (mô hình giả, điểm giả lập).
 
 ```text
 > đang ở đâu rồi?
@@ -87,11 +87,11 @@ Các con số dưới đây lấy từ dữ liệu giả của bộ test (mô h�
 Noise floor for miou: 0.0012 (2 × std of a difference between two runs, from 3 repeat run(s)).
 ```
 
-## Những gì bộ skill ép buộc
+## Những gì bộ skill bảo đảm
 
 | Rủi ro | Cách xử lý |
 |---|---|
-| Đổi câu hỏi hoặc metric sau khi có kết quả | Kế hoạch và metric chính được khóa khi bạn xác nhận; chỉ xác nhận của bạn mới sửa được, lý do ghi vào nhật ký. Chỉ tin nhắn của chính bạn mới cấp quyền, nên agent không tự khóa, mở khóa hay mở tập test được |
+| Đổi câu hỏi hoặc metric sau khi có kết quả | Kế hoạch và metric chính được khóa khi bạn xác nhận; chỉ xác nhận của bạn mới sửa được, lý do ghi vào nhật ký. Với plugin Claude Code, chỉ tin nhắn của chính bạn mới cấp quyền, nên agent không tự khóa, mở khóa hay mở tập test được; ở agent khác, agent ghi lại nguyên văn lời đồng ý của bạn vào nhật ký |
 | Không biết thay đổi nào gây ra kết quả | Mỗi lần chạy có lần chạy cha và chỉ đổi một tham số |
 | Lần chạy khám phá bị coi là kết quả | Chạy không có mã kế hoạch là probe; không bao giờ vào danh sách claim |
 | Nhiễu bị coi là cải thiện | Sổ cái so với ngưỡng nhiễu: `better`, `worse` hoặc `within-noise` |
@@ -103,9 +103,9 @@ Noise floor for miou: 0.0012 (2 × std of a difference between two runs, from 3 
 
 Đây là rào chống nhầm lẫn, không phải cơ chế bảo mật. Trong Claude Code, hook còn chặn sửa trực tiếp file bằng chứng và tự ghi lời đồng ý của bạn; ở agent khác, agent theo cùng quy tắc trong `AGENTS.md` của dự án, còn script phát hiện những gì có thể sau khi việc đã xảy ra. Chi tiết: [docs/reference.md](docs/reference.md), [docs/limits.md](docs/limits.md).
 
-## Trạng thái (v0.8.0)
+## Trạng thái (v0.8.1)
 
-Script và hook có 46 bài test tự động; CI chạy trên Python 3.9 và 3.13. Bộ skill đã được dùng trên nhiều dự án viễn thám thật, với Claude Code và các agent khác (Antigravity, Codex, Hermes Agent, OpenClaw, OpenBot…). Một số hành vi của Claude Code chưa được xác nhận. Nội dung các gói kiến thức phần lớn là kiến thức chung; mỗi gói ghi rõ điều đã được đối chiếu với nguồn ở mục *Review status*. Đọc [docs/limits.md](docs/limits.md) trước khi dựa vào bộ skill cho một bài báo.
+Script và hook có 50 bài test tự động; CI chạy trên Python 3.9 và 3.13. Bộ skill đã được dùng trên nhiều dự án viễn thám thật, với Claude Code và các agent khác (Antigravity, Codex, Hermes Agent, OpenClaw, OpenBot…). Một số hành vi của Claude Code chưa được xác nhận. Nội dung các gói kiến thức phần lớn là kiến thức chung; mỗi gói ghi rõ điều đã được đối chiếu với nguồn ở mục *Review status*. Đọc [docs/limits.md](docs/limits.md) trước khi dựa vào bộ skill cho một bài báo.
 
 ## Trích dẫn và giấy phép
 

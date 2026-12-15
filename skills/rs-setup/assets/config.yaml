@@ -1,6 +1,6 @@
 # Project profile for remote-sensing-skills. Skills branch on these values.
 # Edit freely; check with: python .rs/bin/rs_check.py setup
-# name, sensors and task are needed now; the rest must be set before the protocol is locked (/rs-plan).
+# name, sensors and task are needed now; the rest must be set before the protocol is locked (rs-plan).
 name: my-project
 sensors: null              # packs in rs-sensor: sar, multispectral, hyperspectral, thermal, lidar, uav, dem, passive-microwave, altimetry, atmosphere
 methods: null              # packs in rs-method: deep-learning, foundation-model, classical-ml, index-threshold, physical-model, time-series, change-detection, object-detection, insar, restoration
@@ -27,7 +27,7 @@ compute:
   budget_hours: null       # total compute budget, if any
   ask_above_hours: 1       # the agent stops and asks before any run expected to take longer
 track:
-  primary_metric: null     # set in /rs-plan, e.g. miou, oa, f1, rmse
+  primary_metric: null     # set in rs-plan, e.g. miou, oa, f1, rmse
   higher_is_better: true
   noise: {}                # per-metric noise floor, e.g. {miou: 0.004}; leave empty to estimate from repeats/seeds
   summary_every: 5         # a journal summary is due after this many finished runs

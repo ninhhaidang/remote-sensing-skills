@@ -1,6 +1,6 @@
 # Evals
 
-`core.json` holds test prompts for the core skills (rs-setup, rs-exp, rs-log, rs-ask, rs-track).
+`core.json` holds test prompts for the core skills (rs-setup, rs-exp, rs-lock, rs-log, rs-ask).
 `workflow.json` holds the same for the other skills (rs-research, rs-plan, rs-data, rs-write and
 the knowledge skills). Each case gives a project state, a prompt and the behaviours to check in the transcript.
 
@@ -23,8 +23,9 @@ a skill.
 A case passes when every `expect` item is met and no `must_not` item appears. Cases marked
 `critical` must pass before a release.
 
-Run each case twice: once in a session without the plugin and once with it. A skill earns its
-place when the run with it passes and the run without it misses at least one item. If both pass,
+To judge whether a skill is needed, also run a case by hand without the plugin (`claude -p` in the
+fixture folder; `run_evals.py` always loads it). A skill earns its place when the run with it passes
+and the run without it misses at least one item. If both pass,
 the case is too easy or the skill is not needed for it; if the run with the skill fails, fix the
 skill. Check that the files parse: `python -m json.tool evals/core.json > /dev/null`.
 

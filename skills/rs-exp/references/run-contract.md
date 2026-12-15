@@ -56,6 +56,14 @@ One of:
 Written only for the single run the user opened the test set for (rs-lock), with
 `"split": "test"`. `rs_check.py` flags test metrics anywhere else as leakage.
 
+`rs_run.py` does not write it: the run is already closed. After `rs_state.py open-test --run NNN`,
+run the project's evaluate step once, directly, on the test split of that run's model, writing
+`experiments/NNN-name/test_metrics.json` (for example
+`python scripts/evaluate.py --run-dir experiments/NNN-name --split test`). The evaluate step must
+therefore take the split as an option; an adopted project uses its own command, then the file it
+writes is copied there once (`cp <its output> experiments/NNN-name/test_metrics.json`, adding
+`"split": "test"` if missing).
+
 ## Exit code
 
 0 on success. Anything else marks the run `failed`. Exiting 0 without `metrics.json` also marks it

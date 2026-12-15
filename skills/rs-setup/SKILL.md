@@ -21,9 +21,9 @@ rs skills, so every `rs-*` skill must be installed side by side in the same skil
 
 1. **Is it already a project?** If `.rs/state.yaml` exists in the target folder (default: current
    directory), stop. Tell the user it is set up, show `python .rs/bin/rs_status.py`, and offer:
-   edit `.rs/config.yaml` directly. (After the skills are upgraded, `rs_status.py` says `.rs/bin`
-   is stale and prints the refresh command, `INIT --root . --refresh-bin`; in Claude Code the
-   session-start hook runs it itself.) Never re-create a project over an existing one.
+   edit `.rs/config.yaml` directly. (After the skills are upgraded, `rs_status.py` says
+   `.rs/bin is from … but the installed skills are …` and prints the refresh command, `INIT --root . --refresh-bin`;
+   the Claude Code plugin's session-start hook runs it itself.) Never re-create a project over an existing one.
 
 2. **Collect the profile.** Read `docs/research/` first if it exists (written by `rs-research`) and
    pre-fill what it settles, and take what the user already said. Needed now: `name` (default:
@@ -53,9 +53,10 @@ rs skills, so every `rs-*` skill must be installed side by side in the same skil
    ```
 
    `--project-hooks` (Claude Code only) writes the guard, session-start and prompt hooks into
-   `.claude/settings.json`. Use it only when the project is used in Claude Code with the skills
-   installed as plain skills rather than as the plugin; the plugin's own hooks already apply, and
-   other harnesses work without hooks.
+   `.claude/settings.json`, so the project has them in Claude Code without the plugin. It copies
+   `hooks/` from the plugin install or a clone of the repository, so run INIT from there; from a
+   plain skills install it refuses before creating anything. With the plugin installed, its own
+   hooks already apply; other harnesses work without hooks.
 
 4. **Verify.** The script ends with `rs_check.py setup`. If anything is `[MISSING]`, fix
    `.rs/config.yaml` with the user and re-run `python .rs/bin/rs_check.py setup`. A warning that
@@ -82,9 +83,10 @@ rs skills, so every `rs-*` skill must be installed side by side in the same skil
 | `configs/`, `src/rsproj/`, `scripts/`, `notebooks/`, `tests/`, `data/`, `products/`, `paper/`, `docs/research/` | project skeleton | user and agent |
 
 `rs_init.py` never overwrites an existing file except `.rs/bin/*` with `--refresh-bin`. It is safe to
-re-run to restore missing folders. If `AGENTS.md` or `CLAUDE.md` already holds the rs block (projects
-made with earlier versions have it in `CLAUDE.md`), it is kept; to move it, cut the block from `CLAUDE.md` and
-re-run INIT. Other harnesses with their own file name (e.g. Gemini CLI's `GEMINI.md`) need one line
+re-run to restore missing folders; add `--adopt` again for an adopted project, or the standard
+skeleton is created inside its code. If `AGENTS.md` or `CLAUDE.md` already holds the rs block (projects
+made with earlier versions have it in `CLAUDE.md`, which agents other than Claude Code do not read),
+it is kept; to move it, cut the block from `CLAUDE.md` and re-run INIT (with `--adopt` if adopted). Other harnesses with their own file name (e.g. Gemini CLI's `GEMINI.md`) need one line
 importing `AGENTS.md`, or the harness set to read `AGENTS.md`.
 
 ## Runtime scripts (installed in `.rs/bin/`)

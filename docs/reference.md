@@ -41,7 +41,7 @@ rs-research ─► rs-setup ─► rs-plan ─► rs-data ─► ┌─ rs-exp �
                            plan)                          │
                                               ledger + tables + figures
 
-rs-log : every skill writes to journal/ · a summary after every 5–10 runs
+rs-log : every skill writes to journal/ · a summary after every `summary_every` runs (default 5)
 rs-ask : any time · routes what you say to the right skill
 any order: rs-data and early rs-write sections need no locked plan
 probes: rs-exp before a locked plan · recorded, never evidence
@@ -62,7 +62,7 @@ rs-write    ─► rs-valid · rs-map
 - **Rules apply where results become evidence, not at every step.** Data, drafts of early sections and probes can come before the plan. Coded runs need a locked plan and data; claims and results need finished runs. `rs_check.py` does the checking.
 - **Numbers come from scripts.** The agent does not compute, round or tabulate them.
 - **Each run has a parent and changes one parameter.** Labelled exceptions: `sweep`, `bundle`, `repeat`, `probe`, `process`.
-- **A difference below the noise floor is not an improvement.** The floor is twice the standard deviation of the difference between two runs, estimated from repeats or from seeds; verdicts need at least three repeats of the baseline (or seeds).
+- **A difference below the noise floor is not an improvement.** The floor is twice the standard deviation of the difference between two runs, estimated from repeats or from seeds; one repeat of the baseline (or seeds) already gives verdicts, but they should rest on at least three.
 - **The plan and the primary metric are locked before results exist, by you.** `lock-protocol`, `unlock-protocol` and `open-test` need a permit that records your own words: a plain yes to the request the agent just made (`rs_state.py ask`), or `/rs-lock …`. In Claude Code the UserPromptSubmit hook writes it from your message and the guard stops the agent from writing one. In other agents the agent records it with `rs_state.py permit … --quote "<your words>"`, which accepts only a plain yes to a pending request or the typed `/rs-lock` words. Any other answer means no. Your words and the reason for a change go to the journal.
 - **Validation is independent of calibration. The test set opens once, when you confirm it.**
 - **The journal is append-only.**
@@ -144,7 +144,7 @@ my-project/
 │   ├── ledger.csv            # rebuilt from the run folders
 │   ├── REPORT.md             # tables and per-parameter figures
 │   ├── figures/
-│   └── 007-name/             # config.yaml, run.json, metrics.json, log.txt, eval/
+│   └── 007-name/             # config.yaml, run.json, metrics.json, log.txt, README.md, eval/
 ├── products/                 # maps and outputs, each with a <name>.meta.json
 ├── journal/
 │   ├── INDEX.md              # open questions, decisions, dead ends, lessons (generated)

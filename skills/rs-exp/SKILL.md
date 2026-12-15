@@ -36,7 +36,7 @@ Fill these in before creating anything; tell the user in one or two lines.
 
 | Item | How to choose |
 |---|---|
-| **code** | the plan code in `docs/protocol.md` this run serves (B1, H2, A1). No code fits, or no protocol yet → leave `--code` out and the run is a `probe`; say so in one line. If the probe is promising, propose amending the protocol so it can be re-run as evidence. |
+| **code** | the plan code in `docs/protocol.md` this run serves (B1, H2, A1). No code fits, or no protocol yet → leave out both `--code` and `--kind` (or give `--kind probe`) and the run is a `probe`; say so in one line. If the probe is promising, propose amending the protocol so it can be re-run as evidence. |
 | **parent** | the run whose config you start from: usually the current best run of the same line, or the baseline. Never a failed run. |
 | **change** | exactly one dotted config key and its new value, e.g. `train.lr=3e-4`. A setting the parent config does not have yet: `+train.warmup=5`. |
 | **kind** | see [references/run-kinds.md](references/run-kinds.md): `baseline`, `single` (default), `sweep`, `bundle`, `repeat`, `probe`, and `process` for a run that makes data or a product rather than metrics (preprocessing, InSAR processing, map export; no plan needed). |
@@ -78,8 +78,8 @@ rs_run.py new --slug try-sar --parent 000 --change data.use_sar=true --why "quic
 ```
 
 The script refuses: changes to keys that do not exist (unless written `+key=value`), changes that change nothing, more than one
-change outside `bundle`, unknown plan codes, a duplicate of an existing run, and any run when
-`rs_check exp` fails. A sweep is checked as a whole first, so leave the parent's current value out
+change outside `bundle`, unknown plan codes, a duplicate of an existing run, and any coded run when
+`rs_check exp` fails (probes and process runs go ahead). A sweep is checked as a whole first, so leave the parent's current value out
 of `--values`. Numbers are written in a form every YAML reader loads as a number (`3e-4` becomes
 `0.0003`). Do not work around a refusal; fix the cause or ask the user.
 

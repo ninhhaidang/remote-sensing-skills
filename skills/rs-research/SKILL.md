@@ -50,6 +50,8 @@ did not open is listed as a lead, not a citation.
    - `mismatch`: fix the reference from the record, or drop it if it is a different work.
    - `not_found`: books, proceedings, datasets and preprints are often absent; open the source
      and confirm by hand, and say so in the "Read" column.
+   - `error`: the lookup itself failed (no network, CrossRef down); it says nothing about the
+     reference. Re-run later, or confirm by hand.
    A reference that cannot be confirmed either way moves to "Not read". The check proves the
    work exists and is cited correctly; it does not prove that the note's claim is in it.
 

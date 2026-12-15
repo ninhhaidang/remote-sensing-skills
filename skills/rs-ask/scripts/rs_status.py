@@ -75,7 +75,7 @@ def next_steps(root, cfg, state, rows, meta, open_q, F, nxt_step):
         if not meta["noise_cfg"].get(meta["primary"]) and not meta["repeat_noise"] and \
                 any(r["status"] == "done" for r in rows):
             out.append("no noise estimate yet: add repeat runs of the baseline, at least 3 "
-                       "(rs_run.py new --kind repeat)")
+                       "(rs_run.py new --slug <name> --kind repeat --parent <baseline> --code <its B code> --why ...)")
         elif not meta["noise_cfg"].get(meta["primary"]) and \
                 0 < meta["repeat_count"].get(meta["primary"], 0) < 3:
             out.append("the noise floor rests on %d repeat run(s): add repeats of the baseline to "

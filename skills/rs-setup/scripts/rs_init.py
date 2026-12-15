@@ -37,6 +37,8 @@ SKILLS_ROOT = _here.parents[1]  # the folder holding all rs-* skills, whatever t
 PLUGIN_ROOT = _here.parents[2]  # only a Claude Code plugin install has hooks/ here
 ASSETS = _here.parent / "assets"
 BLOCK = "<!-- rs-skills:begin -->"
+NO_HOOKS = ("--project-hooks needs the Claude Code plugin install or a clone of the repository (its "
+            "hooks/ folder); a plain skills install has none, and works without hooks")
 
 # runtime scripts copied into <project>/.rs/bin (source skill, file)
 BIN_FILES = [
@@ -130,8 +132,7 @@ def copy_bin(root, P, with_hooks):
         P.copy(src, root / ".rs" / "bin" / fname)
     if with_hooks:
         if not (PLUGIN_ROOT / "hooks").is_dir():
-            raise rslib.RSError("--project-hooks needs the Claude Code plugin install (its hooks/ "
-                                "folder); other harnesses work without hooks")
+            raise rslib.RSError(NO_HOOKS)
         for fname in HOOK_FILES:
             P.copy(PLUGIN_ROOT / "hooks" / fname, root / ".rs" / "bin" / fname)
     P.write(root / ".rs" / "bin" / "VERSION", "remote-sensing-skills %s\n" % rslib.VERSION, overwrite=True)
@@ -179,13 +180,16 @@ def main():
                     help="existing codebase: add only the rs folders, keep its own layout")
     ap.add_argument("--git", action="store_true", help="git init if not a repository")
     ap.add_argument("--project-hooks", action="store_true",
-                    help="also install hooks in .claude/settings.json (for use without the plugin)")
+                    help="Claude Code: also install the hooks in .claude/settings.json, for use "
+                         "without the plugin (run from the plugin or a repository clone)")
     ap.add_argument("--refresh-bin", action="store_true", help="only re-copy .rs/bin from the plugin")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 
     root = Path(a.root).resolve()
     P = Plan(a.dry_run)
+    if a.project_hooks and not (PLUGIN_ROOT / "hooks").is_dir():
+        raise rslib.RSError(NO_HOOKS)  # before anything is written, so no half-made project is left
     if a.refresh_bin:
         if not (root / ".rs" / "state.yaml").exists():
             raise rslib.RSError("%s is not an rs project" % root)

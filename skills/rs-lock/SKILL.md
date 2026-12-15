@@ -28,10 +28,12 @@ The user never has to remember a command. Two ways in:
      e.g. *"Khóa kế hoạch này nhé? Sau khi khóa, câu hỏi, metric mIoU và các mã B1–A1 không đổi
      nữa trừ khi sửa đổi có lý do. Trả lời "đồng ý" để khóa."*
   3. Their next message decides. A short yes ("ok", "đồng ý", "yes, lock it") confirms; anything
-     else (a question, "ok but…", another language's yes the scripts do not know) means not now:
-     answer it, and ask again once it is settled.
-- **They type it.** `/rs-lock plan`, `/rs-lock amend <reason>` or `/rs-lock test [run]` (or the
-  harness's own way of calling this skill with those words) is itself the confirmation.
+     else (a question, "ok but…") means not now: answer it, and ask again once it is settled.
+     The scripts know a yes in English and Vietnamese only; if the user writes another language,
+     ask them to answer `ok`, or to type the `/rs-lock` words below.
+- **They type it.** `/rs-lock plan`, `/rs-lock amend <reason>` or `/rs-lock test [run]` (or
+  `$rs-lock …` where skills are called with `$`, as in Codex) is itself the confirmation. Other
+  forms do not count: then ask, and take their yes.
 
 Then record the permit, if the harness has not:
 
@@ -39,17 +41,19 @@ Then record the permit, if the harness has not:
    the permit from the user's own message and the step goes through.
 2. If the step stops with `no permit`, this harness runs no hook. Record the user's answer with
    `rs_state.py permit <plan|amend|test> [arg] --quote "<their exact words>"` and run the step
-   again. The script accepts only a plain yes to a pending request for that step, or the typed
-   `/rs-lock …` words, and writes the quote to the journal.
+   again. Quote only the message that answered your question; if their next message was about
+   something else, the request is over: `ask` again before asking them. The script accepts only a
+   plain yes to a pending request for that step, or the typed `/rs-lock …` words, and writes the
+   quote to the journal. `permit` without `--quote` is for the user in their own terminal.
 3. If recording is blocked (the guard: in that harness only the hook may record it), the hook
    missed the answer: ask the user to type `/rs-lock <step>`. They can also always run
    `python .rs/bin/rs_state.py permit <step> [arg]` in their own terminal.
 
 ## Lock the plan
 
-1. `rs_check.py plan` and read `docs/protocol.md`. If something required is missing (profile
-   fields, plan codes, primary metric), say what in plain words, fix what you can without
-   changing the user's decisions, and ask again.
+1. Read `docs/protocol.md`; `rs_state.py ask plan` (step 1 above) has already checked the plan
+   codes, the profile fields and `track.primary_metric`. If something was missing, say what in
+   plain words, fix what you can without changing the user's decisions, and ask again.
 2. `rs_state.py lock-protocol`, then `rs_check.py data`.
 3. Tell the user in two or three plain sentences what is now fixed (the question, the metric
    that decides, what will be tested), and carry on with the next step without waiting: the data
@@ -75,7 +79,8 @@ The permit covers one unlock and the lock that follows, within 30 minutes.
 1. The run is the one the user named, or else the final run proposed earlier (best coded run on
    validation, chosen before any test number exists). Name it before going on.
 2. `rs_state.py open-test --run NNN`. If `rs_check` blocks, explain in plain words and stop.
-3. Evaluate that run on the test split exactly once (rs-valid), writing
-   `experiments/NNN-name/test_metrics.json` with `"split": "test"`, then `rs_ledger.py report`.
+3. Evaluate that run on the test split exactly once, as the run contract says (rs-exp,
+   `references/run-contract.md`, *test_metrics.json*), with the metrics rs-valid prescribes;
+   then `rs_ledger.py report`.
 4. Report the test number as the final result, next to its validation number, and note that the
    test set is now spent: no further test evaluations, whatever the result.

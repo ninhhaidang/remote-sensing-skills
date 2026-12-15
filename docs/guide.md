@@ -51,9 +51,12 @@ Open your agent in the project folder and say what you are working on, for examp
 
 > Set up a remote sensing project here: flood mapping with Sentinel-1 and Sentinel-2.
 
-It asks only for what it cannot guess (name, sensors, task) and creates `.rs/`, `AGENTS.md` and the
-folders. **Already have code?** Say so ("set this up for my existing code"): it keeps your layout,
-adds only its own folders, and runs your own scripts.
+It asks only for what it cannot guess (name, sensors, task) and creates `.rs/`, the folders,
+`AGENTS.md` (the rules your agent follows) with a one-line `CLAUDE.md` pointing to it, and adds data
+and product files to `.gitignore`. **Already have code?** Say so ("set this up for my existing
+code"): it keeps your layout, adds only its own folders and files, and runs your own scripts. Your
+agent reads another rules file (Gemini CLI reads `GEMINI.md`)? Add the line `@AGENTS.md` to it, or
+set the agent to read `AGENTS.md`.
 
 Every later session starts with a few lines on where the project stands and one suggested next
 step. Say yes, or say what you want instead.
@@ -77,10 +80,12 @@ You never need a command. Some examples:
 
 Three steps fix what your results will mean: **locking the plan**, **changing a locked plan**, and
 **opening the test set** (once, for the final result). The agent asks, for example *"Lock the plan?
-After this the question, the metric and the codes B1–A1 stay fixed. Reply yes to lock."* Reply
-**yes** (or "ok", "đồng ý"). Anything else means no, and it asks again later. You can also type
-`/rs-lock plan`, `/rs-lock amend <reason>` or `/rs-lock test` yourself. Your words are kept in the
-journal.
+After this the question, the metric and the codes B1–A1 stay fixed. Reply yes to lock."* (The
+plan names each planned run by a code: B1 a baseline, H1 a hypothesis to test, A1 an ablation,
+which removes one part to see what it was worth.) Reply **yes** (or "ok", "đồng ý"); a yes in other
+languages is not recognised, so answer "ok". Anything else means no, and it asks again later. You
+can also type `/rs-lock plan`, `/rs-lock amend <reason>` or `/rs-lock test` yourself (in Codex:
+`$rs-lock plan`). Your words are kept in the journal.
 
 ## 6. Where to look
 
@@ -99,11 +104,13 @@ noise), **within-noise** ("no measurable effect", even if the number went up), *
 
 ## 7. Claude Code or another agent?
 
-The skills and scripts are the same everywhere. Claude Code adds three hooks: the status appears by
-itself at the start, direct edits to evidence files (metrics, the locked plan, the journal) are
-blocked, and your "yes" is recorded by the hook rather than by the agent. In other agents the agent
-does these steps itself, following the project's `AGENTS.md`, and the scripts still catch an edited
-locked plan, edited metrics of a finished run and test-set leaks. That is weaker protection; read
+The skills and scripts are the same everywhere. The Claude Code **plugin** adds three hooks (skills
+copied by hand into `.claude/skills/` do not): the status appears by itself at the start, direct
+edits to evidence files (metrics, the locked plan, the journal) are blocked, and your "yes" is
+recorded by the hook rather than by the agent. Without them the agent does these steps itself,
+following the project's `AGENTS.md`, and the scripts still catch an edited locked plan, edited
+metrics of a finished run and test-set leaks. That is weaker protection: the agent records your yes
+in your words, and nothing stops a careless agent from writing it without you. Read
 [limits.md](limits.md) before relying on it for a paper.
 
 ## 8. Common questions

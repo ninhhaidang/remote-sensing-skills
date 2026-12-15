@@ -8,10 +8,13 @@ Standard library only. Each test builds a fresh project in a temp directory
 with rs_init.py, so it exercises the same .rs/bin copies a real project gets.
 """
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -662,11 +665,64 @@ class AnyHarnessTest(unittest.TestCase):
             lib.write_text(lib.read_text().replace('VERSION = "%s"' % rslib.VERSION, 'VERSION = "9.9.9"'))
             out = sh([proj / ".rs" / "bin" / "rs_status.py", "--brief"], cwd=proj).stdout
             self.assertIn("installed skills are 9.9.9: refresh it first", out)
-            r = sh([skills / "rs-setup" / "scripts" / "rs_init.py", "--root", proj, "--project-hooks"],
-                   cwd=proj, check=False)
+            fresh = d / "fresh"
+            fresh.mkdir()
+            r = sh([skills / "rs-setup" / "scripts" / "rs_init.py", "--root", fresh, "--sensors", "sar",
+                    "--task", "segmentation", "--project-hooks"], cwd=fresh, check=False)
             self.assertIn("Claude Code plugin install", r.stderr)
+            self.assertEqual(list(fresh.iterdir()), [])  # refused before anything was written
         finally:
             shutil.rmtree(d, ignore_errors=True)
+
+
+class EvidenceGuardsTest(unittest.TestCase):
+    """Checks that hold in the scripts themselves, so they hold in every harness."""
+
+    def setUp(self):
+        self.p = Project()
+
+    def tearDown(self):
+        self.p.cleanup()
+
+    def test_no_lock_without_a_primary_metric(self):
+        cfg = self.p.dir / ".rs" / "config.yaml"
+        cfg.write_text(re.sub(r"primary_metric: \S+", "primary_metric: null", cfg.read_text()))
+        shutil.copy(FIX / "protocol.md", self.p.dir / "docs" / "protocol.md")
+        r = self.p.bin("rs_state.py", "ask", "plan", check=False)
+        self.assertIn("set track.primary_metric", r.stderr)
+
+    def test_closed_runs_keep_their_metrics(self):
+        b = self.p.bin
+        self.p.ready()
+        b("rs_run.py", "new", "--slug", "base", "--from", "configs/exp/base.yaml", "--code", "B1")
+        self.p.train(0)
+        m = rslib.resolve_run(self.p.dir, 0) / "metrics.json"
+        before = m.read_text()
+        (self.p.dir / "other.json").write_text('{"miou": 0.99, "split": "val"}')
+        r = b("rs_run.py", "finish", "0", "--status", "done", "--metrics", "other.json", check=False)
+        self.assertIn("already 'done'", r.stderr)
+        self.assertEqual(before, m.read_text())
+
+    def test_exec_refuses_an_earlier_runs_metrics_file(self):
+        shutil.copy(FIX / "base.yaml", self.p.dir / "configs" / "exp" / "base.yaml")
+        old = self.p.dir / "out.json"
+        old.write_text('{"miou": 0.5, "split": "val"}')
+        os.utime(old, (time.time() - 100, time.time() - 100))
+        self.p.bin("rs_run.py", "new", "--slug", "p", "--from", "configs/exp/base.yaml", "--why", "try")
+        self.p.bin("rs_run.py", "exec", "0", "--metrics", "out.json", "--", sys.executable, "-c", "pass",
+                   check=False)
+        info = json.loads((rslib.resolve_run(self.p.dir, 0) / "run.json").read_text())
+        self.assertEqual(info["status"], "failed")
+        self.assertIn("not written by this run", info["note"])
+
+    def test_test_set_is_for_a_coded_run(self):
+        b = self.p.bin
+        self.p.ready()
+        b("rs_run.py", "new", "--slug", "p", "--from", "configs/exp/base.yaml", "--why", "try")
+        self.p.train(0)
+        b("rs_state.py", "permit", "test", "000")
+        r = b("rs_state.py", "open-test", "--run", "0", check=False)
+        self.assertIn("the test set is for a coded run", r.stdout + r.stderr)
 
 
 if __name__ == "__main__":

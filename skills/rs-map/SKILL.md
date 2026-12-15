@@ -18,7 +18,7 @@ The final configuration chosen on validation results, normally the run the test 
 for (rs-lock). The map is produced with that run's `config.yaml` and weights, by a script
 (`scripts/predict.py --run-dir experiments/NNN-slug --out products/...`, or the project's own),
 never from a notebook. Running it as a `process` run with that run as parent
-(`rs_run.py new --kind process --parent NNN`, then `exec`) keeps the settings and log of every
+(`rs_run.py new --slug <name> --kind process --parent NNN`, then `exec`) keeps the settings and log of every
 map version next to the experiments. Inputs are preprocessed by the same chain as the training data, with the same
 normalisation statistics.
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.1 — 2026-12-15
+
+Fixes from a review of every document against the scripts.
+
+- A finished run's metrics stay as they were: `rs_run.py finish --metrics` on a closed run no longer copies the file before refusing, and `exec --metrics` refuses a file older than the run's start (an earlier run's output).
+- Locking the plan needs `track.primary_metric` (before, setting it after the lock forced an amendment).
+- The test set opens only for a coded run, not a probe or process run.
+- `rs_init.py --project-hooks` from a plain skills install refuses before creating anything.
+- Docs for agents: how to write `test_metrics.json` (run contract); keep the word `Plan` in the plan heading when translating, or band names become plan codes; a probe needs neither `--code` nor `--kind`; `--slug` and `--code` added where commands lacked them; quote only the answer to the question asked; `$rs-lock` in Codex; the `error` result of `rs_cite.py`; rs-valid and rs-lock agree on who opens the test set.
+- Docs for people: without the plugin's hooks the agent records your yes itself (README, guide, limits); Gemini CLI needs a line pointing to `AGENTS.md`; plan codes explained; re-running `rs_init.py` on an adopted project needs `--adopt`; Vietnamese wording.
+- Tests: 50.
+
 ## 0.8.0 — 2026-12-15
 
 Works in any agent that reads Agent Skills, not only Claude Code; clearer instructions for the agent and a getting-started guide for people.
@@ -43,7 +55,8 @@ user's own codebase as it is. The rules still apply where results become evidenc
   (`data_mode: [cloud, self-prepared]`); every matching rule applies.
 - Existing projects keep their CLAUDE.md, whose rs section still says to type `/rs-lock` (which
   still works). To get the new text, delete the block between the `rs-skills` markers and re-run
-  `rs_init.py --root .`.
+  `rs_init.py --root .` (with `--adopt` for an adopted project, or the standard skeleton is created
+  inside its code).
 
 - **Evals run with a real agent.** `python evals/run_evals.py` builds each case's fixture state,
   runs `claude -p` with only this plugin loaded and has a judge model grade `expect` / `must_not`.

@@ -12,7 +12,7 @@ remote-sensing-skills/
 │   ├── rs-sensor/    rs-method/ rs-ref/   rs-stack/
 │   └── rs-valid/     rs-map/    rs-track/ rs-diag/
 │       └── each skill: SKILL.md · references/ · scripts/ · assets/
-├── docs/                     # reference.md, limits.md, development.md
+├── docs/                     # guide.md, guide.vi.md, reference.md, limits.md, development.md
 ├── evals/                    # cases: core.json, workflow.json; run_evals.py runs them
 ├── .github/workflows/        # tests.yml: runs the tests on push and pull request
 ├── tests/                    # test_core.py, test_accuracy.py, test_cite.py, test_contract.py, fixtures/
@@ -27,7 +27,7 @@ Scripts that run inside a project live in the `scripts/` folder of the skill tha
 python -m unittest discover -s tests
 ```
 
-The 46 tests cover the scripts and hooks on a temporary project, a structural contract for every skill (`tests/test_contract.py`), and the examples in the documentation. GitHub Actions runs them on Python 3.9 and 3.13 on every push to `main` and every pull request.
+The 50 tests cover the scripts and hooks on a temporary project, a structural contract for every skill (`tests/test_contract.py`), and the examples in the documentation. GitHub Actions runs them on Python 3.9 and 3.13 on every push to `main` and every pull request.
 
 ## Changing a skill
 

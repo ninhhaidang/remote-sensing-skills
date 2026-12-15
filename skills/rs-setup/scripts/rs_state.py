@@ -106,6 +106,9 @@ def lock_ready(root):
     unset = rslib.unset_keys(rslib.load_config(root), rslib.PLAN_CONFIG_KEYS)
     if unset:  # the protocol's required content depends on these
         raise rslib.RSError("set %s in .rs/config.yaml before locking the protocol" % ", ".join(unset))
+    if not (rslib.load_config(root).get("track") or {}).get("primary_metric"):
+        raise rslib.RSError("set track.primary_metric in .rs/config.yaml before locking the protocol: "
+                            "the metric that decides (rs-plan); setting it later is an amendment")
     return codes
 
 

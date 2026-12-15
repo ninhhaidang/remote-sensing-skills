@@ -8,8 +8,8 @@ Every command below runs from the project root; every `.rs/bin` script prints it
 ## Start of a session
 
 1. Unless a status from the session-start hook is already in your context, run
-   `python .rs/bin/rs_status.py --brief`. If its first line says `.rs/bin` is stale, run the refresh
-   command it prints, then the status again.
+   `python .rs/bin/rs_status.py --brief`. If a line says `.rs/bin is from … but the installed skills are …`,
+   run the refresh command it prints, then the status again.
 2. Tell the user in 3–5 plain lines where the project stands and one next step they can say yes to.
 
 ## Working with the user
@@ -41,7 +41,9 @@ that records the user's own words, and `rs_state.py` refuses the step without on
 2. After their yes, run the step (rs-lock). If a hook recorded the permit, it goes through.
 3. If the step says there is no permit (this harness runs no hook), record their answer:
    `python .rs/bin/rs_state.py permit <plan|amend|test> --quote "<their exact words>"`, then run
-   the step again. The quote goes to the journal. Any answer other than a plain yes means: no.
+   the step again. Quote only the message that answered your question; the quote goes to the
+   journal. Any answer other than a plain yes means: no. `permit` without `--quote` is for the
+   user alone, in their own terminal.
 
 ## Files that change only through their command
 
@@ -55,7 +57,8 @@ finished run's metrics changed) and refuse to go on.
 | `journal/` | `.rs/bin/rs_journal.py add` (append-only) |
 | `.rs/state.yaml`, `.rs/permit.json` | `.rs/bin/rs_state.py` |
 | `.rs/bin/` | the refresh command `rs_status.py` prints (`rs_init.py --refresh-bin`) |
-| `experiments/*/run.json`, `metrics.json`, `test_metrics.json` | `.rs/bin/rs_run.py` and the project's evaluate step |
+| `experiments/*/run.json`, `metrics.json` | `.rs/bin/rs_run.py` and the project's evaluate step |
+| `experiments/*/test_metrics.json` | the one test evaluation after the user opens the test set (rs-lock) |
 | `experiments/ledger.csv`, `REPORT.md`, `figures/`, `experiments/*/README.md` | `.rs/bin/rs_ledger.py report` |
 | `docs/protocol.md` while locked | an amendment the user confirms (rs-lock) |
 
@@ -64,8 +67,9 @@ Folders that hold them (`data/`, `experiments/`, a run folder, `.rs/`) are remov
 ## Rules
 
 - Numbers come from scripts. Quote script output; never type, compute or round metrics by hand.
-- Every run is created with `python .rs/bin/rs_run.py new ...`: it has a parent and changes one parameter,
-  unless it is labelled `baseline`, `sweep`, `bundle`, `repeat`, `probe` or `process`. A run without a plan
+- Every run is created with `python .rs/bin/rs_run.py new ...` (a sweep with `rs_run.py sweep`): it has
+  a parent and changes one parameter, unless it is labelled `baseline`, `sweep`, `bundle`, `repeat`, `probe`
+  or `process`. A run without a plan
   code is a probe: fine for exploring, never evidence in the paper. A `process` run makes data or a product
   and needs no metrics.
 - A difference smaller than the noise floor is not an improvement. The ledger marks it `within-noise`.

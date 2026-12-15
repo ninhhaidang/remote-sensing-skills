@@ -39,7 +39,7 @@ commands are `python .rs/bin/<script>` from the project root.
 
 3. **Preprocess** with a script (in `scripts/`, or the project's own) that reads its parameters
    from a config file (`configs/data/*.yaml` in a standard project) and writes to `data/proc/`.
-   Running it as a `process` run (`rs_run.py new --kind process --from <config>`, then `exec`)
+   Running it as a `process` run (`rs_run.py new --slug <name> --kind process --from <config>`, then `exec`)
    records the exact settings and log next to the experiments; it needs no plan and no metrics.
    Follow the pack's preprocessing chain in order. No manual steps in a GUI; if one is
    unavoidable, write it in the data card. Mask before computing indices or

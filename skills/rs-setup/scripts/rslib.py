@@ -18,7 +18,7 @@ import time
 import unicodedata
 from pathlib import Path
 
-VERSION = "0.8.0"  # the plugin version; tests keep it equal to .claude-plugin/plugin.json
+VERSION = "0.8.1"  # the plugin version; tests keep it equal to .claude-plugin/plugin.json
 RS_DIR = ".rs"
 
 STAGES = ["research", "setup", "plan", "data", "exp", "write"]

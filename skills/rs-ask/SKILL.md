@@ -9,7 +9,8 @@ metadata:
 
 # rs-ask: read-only answers with sources
 
-This skill never writes, edits, runs experiments or changes state. When the user asks for
+This skill never writes, edits, runs experiments or changes state (the one exception: refreshing
+`.rs/bin` when the status asks for it). When the user asks for
 something to be done, hand over to the right skill (see *Routing*) and do it there; when you only
 see that something should be done, propose it in plain words.
 
@@ -18,8 +19,8 @@ All commands are `python .rs/bin/<script>` from the project root.
 ## Start of session
 
 If the session-start hook (Claude Code) already put `rs_status.py --brief` output in your context,
-use it; otherwise run `rs_status.py --brief` yourself. If its first line says `.rs/bin` is stale,
-run the refresh command it prints, then the status again. Run the full `rs_status.py` when more
+use it; otherwise run `rs_status.py --brief` yourself. If a line says `.rs/bin is from … but the installed skills are …`, run the refresh command
+it prints, then the status again. Run the full `rs_status.py` when more
 detail is needed. Tell the user in 3–5 plain lines: where the project stands, the best result so
 far, anything running or blocked, and one suggested next step phrased as something they can just
 say yes to. Then follow their answer.

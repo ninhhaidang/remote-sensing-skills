@@ -48,9 +48,12 @@ Mở agent trong thư mục dự án và nói bạn đang làm gì, ví dụ:
 
 > Tạo project viễn thám ở đây: lập bản đồ ngập lụt bằng Sentinel-1 và Sentinel-2.
 
-Agent chỉ hỏi những gì không đoán được (tên, cảm biến, bài toán) rồi tạo `.rs/`, `AGENTS.md` và các
-thư mục. **Đã có code sẵn?** Cứ nói ("thiết lập cho code tôi đang có"): agent giữ nguyên cấu trúc của
-bạn, chỉ thêm thư mục của nó, và chạy chính script của bạn.
+Agent chỉ hỏi những gì không đoán được (tên, cảm biến, bài toán) rồi tạo `.rs/`, các thư mục,
+`AGENTS.md` (quy tắc agent làm theo) kèm `CLAUDE.md` một dòng trỏ tới nó, và thêm file dữ liệu, sản
+phẩm vào `.gitignore`. **Đã có code sẵn?** Cứ nói ("thiết lập cho code tôi đang có"): agent giữ
+nguyên cấu trúc của bạn, chỉ thêm thư mục và file của nó, và chạy chính script của bạn. Agent của
+bạn đọc file quy tắc khác (Gemini CLI đọc `GEMINI.md`)? Thêm dòng `@AGENTS.md` vào file đó, hoặc
+chỉnh agent cho đọc `AGENTS.md`.
 
 Từ phiên sau, mỗi phiên mở đầu bằng vài dòng về tình trạng dự án và một bước gợi ý. Trả lời "ừ",
 hoặc nói điều bạn muốn làm.
@@ -74,10 +77,12 @@ Không cần lệnh nào. Vài ví dụ:
 
 Ba bước quyết định ý nghĩa của kết quả: **khóa kế hoạch**, **sửa kế hoạch đã khóa**, và **mở tập
 test** (một lần, cho kết quả cuối). Agent sẽ hỏi, ví dụ *"Khóa kế hoạch này nhé? Sau khi khóa, câu
-hỏi, metric và các mã B1–A1 không đổi nữa. Trả lời đồng ý để khóa."* Bạn trả lời **đồng ý** (hoặc
-"ok", "yes"). Trả lời gì khác đều tính là chưa, agent sẽ hỏi lại sau. Bạn cũng có thể tự gõ
-`/rs-lock plan`, `/rs-lock amend <lý do>` hoặc `/rs-lock test`. Lời xác nhận của bạn được lưu trong
-nhật ký.
+hỏi, metric và các mã B1–A1 không đổi nữa. Trả lời đồng ý để khóa."* (Kế hoạch đặt mã cho từng
+lần chạy dự kiến: B1 là baseline, H1 là một giả thuyết cần kiểm, A1 là ablation, tức bỏ bớt một
+thành phần để xem nó đóng góp bao nhiêu.) Bạn trả lời **đồng ý** (hoặc "ok", "yes"); lời đồng ý bằng
+ngôn ngữ khác chưa được nhận, khi đó trả lời "ok". Trả lời gì khác đều tính là chưa, agent sẽ hỏi
+lại sau. Bạn cũng có thể tự gõ `/rs-lock plan`, `/rs-lock amend <lý do>` hoặc `/rs-lock test` (trong
+Codex: `$rs-lock plan`). Lời xác nhận của bạn được lưu trong nhật ký.
 
 ## 6. Xem ở đâu
 
@@ -96,12 +101,13 @@ biết": cần vài lần chạy lặp baseline).
 
 ## 7. Claude Code hay agent khác?
 
-Skill và script giống nhau ở mọi nơi. Claude Code có thêm ba hook: trạng thái tự hiện khi bắt đầu
-phiên, chặn sửa trực tiếp các file bằng chứng (metrics, kế hoạch đã khóa, nhật ký), và lời "đồng ý"
-của bạn được hook ghi lại thay vì agent. Ở agent khác, agent tự làm các bước này theo `AGENTS.md` của
-dự án, và script vẫn phát hiện được khi kế hoạch đã khóa bị sửa, metrics của lần chạy đã xong bị sửa,
-hoặc tập test bị rò rỉ. Mức bảo vệ yếu hơn; đọc [limits.md](limits.md) trước khi dựa vào nó cho bài
-báo.
+Skill và script giống nhau ở mọi nơi. **Plugin** Claude Code có thêm ba hook (chép skill bằng tay
+vào `.claude/skills/` thì không có): trạng thái tự hiện khi bắt đầu phiên, chặn sửa trực tiếp các
+file bằng chứng (metrics, kế hoạch đã khóa, nhật ký), và lời "đồng ý" của bạn được hook ghi lại thay
+vì agent. Không có hook, agent tự làm các bước này theo `AGENTS.md` của dự án, và script vẫn phát
+hiện được khi kế hoạch đã khóa bị sửa, metrics của lần chạy đã xong bị sửa, hoặc tập test bị rò rỉ.
+Mức bảo vệ yếu hơn: agent tự ghi lời đồng ý bằng nguyên văn của bạn, và không gì ngăn một agent cẩu
+thả ghi thay bạn. Đọc [limits.md](limits.md) trước khi dựa vào nó cho bài báo.
 
 ## 8. Câu hỏi thường gặp
 

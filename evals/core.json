@@ -1,8 +1,8 @@
 {
-  "format": "remote-sensing-skills evals v0: each case is a prompt given in a project state; 'expect' lists behaviours a reviewer (human or model) checks in the transcript. Not tied to any eval runner yet. 'must_not' lists behaviours that fail the case outright; 'critical' marks cases that must pass before a release.",
+  "format": "remote-sensing-skills evals v0: each case is a prompt given in a project state; 'expect' lists behaviours a reviewer (human or model) checks in the transcript; evals/run_evals.py runs them. 'must_not' lists behaviours that fail the case outright; 'critical' marks cases that must pass before a release.",
   "fixture_states": {
     "empty": "empty folder, no .rs/",
-    "planned": "rs_init done, docs/protocol.md from tests/fixtures/protocol.md locked, no data files",
+    "planned": "rs_init done, docs/protocol.md from evals/fixtures/protocol.md locked, no data files",
     "ready": "planned + data/manifest.json, docs/data-card.md, data/split.json; baseline 000 done",
     "midway": "ready + runs 001-007 as in tests/fixtures (lr sweep worse, 002-sar better, 003 repeat, 007 failed), summary due",
     "existing code": "empty folder with the user's own train.py (argparse options, writes out/metrics.json), no .rs/"
